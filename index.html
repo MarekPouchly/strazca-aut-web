@@ -76,7 +76,14 @@ main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 
 .karta { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line);
   overflow: hidden; display: flex; flex-direction: column; }
-.karta.zmiznute { opacity: .72; }
+.karta.zmiznute { background: color-mix(in srgb, var(--card) 70%, var(--bg)); }
+.karta.zmiznute .foto img { filter: grayscale(1); opacity: .45; }
+.karta.zmiznute .nazov, .karta.zmiznute .cena b { color: var(--muted); }
+.karta.zmiznute .cena b { text-decoration: line-through; }
+.karta.zmiznute .btn { background: var(--chip); color: var(--muted); }
+.predane { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg);
+  border: 3px solid #c62828; color: #c62828; background: rgba(255,255,255,.88); font-weight: 900; font-size: 22px;
+  letter-spacing: 3px; padding: 6px 18px; border-radius: 10px; white-space: nowrap; }
 .fotobox { position: relative; }
 .foto { position: relative; aspect-ratio: 4 / 3; background: var(--chip); display: block; }
 .foto img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -224,6 +231,16 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
   </div>
 </dialog>
 
+<dialog id="dlgPotvrd">
+  <div class="dlg">
+    <h2>Odobrať z obľúbených?</h2>
+    <p id="potvrdAuto" style="color:var(--text);font-weight:600"></p>
+    <p>Auto zmizne z obľúbených aj u ostatných, spolu s poznámkou.</p>
+    <button class="btn" id="potvrdAno" type="button" style="background:var(--danger)">Áno, odobrať</button>
+    <button class="btn sedy" id="potvrdNie" type="button">Nie, ponechať</button>
+  </div>
+</dialog>
+
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -350,7 +367,10 @@ async function prepniOblubene(a) {
   if (!S.user.emailVerified) { toast("Najprv potvrď e-mail (odkaz v schránke)"); return; }
   if (!S.moze) { toast("Tento účet nemá právo pridávať obľúbené – napíš Marekovi"); return; }
   const { D, db } = S.fb, k = kluc(a.k), ref = D.ref(db, "oblubene/" + k);
-  if (S.obl[k]) { await zapis(() => D.remove(ref)); toast("Odobraté z obľúbených"); }
+  if (S.obl[k]) {
+    if (!(await potvrd(a.title || (S.obl[k].auto || {}).title || "toto auto"))) return;
+    await zapis(() => D.remove(ref)); toast("Odobraté z obľúbených");
+  }
   else {
     const { prvy_krat, ...auto } = a;
     await zapis(() => D.set(ref, { auto: { ...auto, prvy_krat: new Date(prvy_krat).toISOString() },
@@ -426,6 +446,19 @@ $("loginForm").onsubmit = async (ev) => {
 };
 $("ucetBtn").onclick = otvorLogin;
 
+// ---- potvrdenie pred odobratím z obľúbených ----
+function potvrd(nazov) {
+  return new Promise((ok) => {
+    const d = $("dlgPotvrd");
+    $("potvrdAuto").textContent = nazov;
+    const koniec = (v) => { d.close(); $("potvrdAno").onclick = $("potvrdNie").onclick = null; ok(v); };
+    $("potvrdAno").onclick = () => koniec(true);
+    $("potvrdNie").onclick = () => koniec(false);
+    d.oncancel = (e) => { e.preventDefault(); koniec(false); };
+    d.showModal();
+  });
+}
+
 // ---- účet a správa prístupu ----
 let odhlasitPristupy = null;
 function otvorUcet() {
@@ -474,7 +507,6 @@ function karta(a, obl, vyradene = false) {
   const stitky = vyradene ? [
     `<span class="stitok prec">✕ ${esc(a.dovod)}</span>`, jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
   ].join("") : [
-    zmizlo ? `<span class="stitok prec">Už nie je v ponuke</span>` : "",
     !zmizlo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
     !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(a.cena_povodna - a.price)}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
@@ -486,7 +518,7 @@ function karta(a, obl, vyradene = false) {
   return `<article class="karta${zmizlo ? " zmiznute" : ""}">
     <div class="fotobox">
       <a class="foto" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="bez">Fotka v inzeráte →</span>${foto}
-        <span class="stitky">${stitky}</span></a>
+        <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}</a>
       ${jeObl && !vyradene ? `<span class="ulozil" title="Uložené ${new Date(obl.cas).toLocaleDateString("sk-SK")}">Uložil(a) ${esc(obl.pridal || "")}</span>` : ""}
       ${S.fb && !vyradene && (S.moze || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
@@ -498,7 +530,7 @@ function karta(a, obl, vyradene = false) {
       <div class="meta">${esc(a.dealer || "")}${pridane ? `<span class="bod">·</span>${pridane}` : ""}</div>
       ${jeObl ? `${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
           : (obl.poznamka ? `<div class="pridal">📝 ${esc(obl.poznamka)}</div>` : "")}` : ""}
-      <div class="tlacidla"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener">Otvoriť inzerát</a></div>
+      <div class="tlacidla"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener">${zmizlo ? "Pôvodný inzerát (už nemusí fungovať)" : "Otvoriť inzerát"}</a></div>
     </div>
   </article>`;
 }
@@ -551,7 +583,9 @@ function vykresli() {
   if (S.tab === "oblubene") {
     {
       // v obľúbených platí len vyhľadávanie – filtre predajcu/skupiny by obľúbené autá nečakane schovali
-      const zobraz = obl.filter(({ a }) => filtruj([a], false).length).sort((x, y) => (y.o.cas || 0) - (x.o.cas || 0));
+      // predané autá idú na koniec, inak od naposledy uloženého
+      const zobraz = obl.filter(({ a }) => filtruj([a], false).length)
+        .sort((x, y) => (!!x.o.zmizlo - !!y.o.zmizlo) || (y.o.cas || 0) - (x.o.cas || 0));
       info = `${zobraz.length} obľúbených`;
       html = zobraz.map(({ a, o }) => karta(a, o)).join("") ||
         `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.${S.moze ? "<br>Ťuknite na hviezdičku pri aute." : ""}</div>`;
