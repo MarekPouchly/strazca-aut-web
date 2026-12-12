@@ -242,6 +242,11 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
         <button class="btn maly" type="submit">Pridať</button>
       </form>
     </div>
+    <div id="upozornenia">
+      <h3 class="podnadpis">🔔 Upozornenia na nové autá</h3>
+      <p class="mensie" id="upInfo"></p>
+      <button class="btn" id="upBtn" type="button" hidden>Zapnúť upozornenia</button>
+    </div>
     <button class="btn sedy" id="odhlasitBtn" type="button">Odhlásiť sa</button>
     <button class="prepni" id="ucetZavriet" type="button" style="color:var(--muted)">Zavrieť</button>
   </div>
@@ -500,7 +505,85 @@ function otvorUcet() {
         zoznam.map(([k, x]) => `<li><span>${esc(x.email || k.replaceAll(",", "."))}</span><button type="button" data-odober="${esc(k)}">Odobrať</button></li>`).join("");
     });
   }
+  stavUpozorneni();
   $("dlgUcet").showModal();
+}
+
+// ---- push upozornenia + červené číslo na ikone ----
+const VAPID = "BOY1ZTD7BjENysVn2Emg9WulxpUCM1bGqRJd7rcPWWfDtvSL9cvl3LIhF2MctjzhEbe4-malo4E9F97R7E6GQFQ";
+const pushPodpora = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const jeNaPloche = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const jeIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const b64Bajty = (s) => { const b = atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+async function idOdberu(endpoint) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint));
+  return [...new Uint8Array(h)].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function aktualnyOdber() {
+  if (!pushPodpora()) return null;
+  try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch { return null; }
+}
+async function ulozOdber(sub) {
+  const { D, db } = S.fb, u = S.user, j = sub.toJSON();
+  const id = await idOdberu(j.endpoint);
+  await zapis(() => D.set(D.ref(db, "push/" + id), {
+    uid: u.uid, meno: u.displayName || u.email.split("@")[0], endpoint: j.endpoint,
+    p256dh: j.keys.p256dh, auth: j.keys.auth, cas: Date.now() }));
+}
+async function stavUpozorneni() {
+  const info = $("upInfo"), btn = $("upBtn");
+  btn.hidden = true;
+  if (jeIOS && !jeNaPloche()) {
+    info.textContent = "Na iPhone fungujú len v Strážcovi pridanom na plochu: Safari → Zdieľať → Pridať na plochu. Potom ho otvor z ikony a zapni upozornenia tu.";
+    return;
+  }
+  if (!pushPodpora()) { info.textContent = "Tento prehliadač upozornenia nepodporuje."; return; }
+  if (!S.user || !S.user.emailVerified) { info.textContent = "Najprv potvrď svoj e-mail."; return; }
+  if (Notification.permission === "denied") {
+    info.textContent = "Upozornenia sú zablokované. Povoľ ich v Nastaveniach iPhonu → Notifikácie → Autá.";
+    return;
+  }
+  const sub = Notification.permission === "granted" ? await aktualnyOdber() : null;
+  btn.hidden = false;
+  if (sub) {
+    info.textContent = "Zapnuté – keď kontrola nájde nové autá, príde notifikácia a na ikone sa ukáže číslo. Ak chceš len číslo bez vyskakovania: Nastavenia iPhonu → Notifikácie → Autá → nechaj zapnuté len Odznaky.";
+    btn.textContent = "Vypnúť upozornenia"; btn.className = "btn sedy"; btn.dataset.akcia = "vypni";
+  } else {
+    info.textContent = "Keď kontrola nájde nové jazdené alebo skladové autá, príde notifikácia a na ikone sa ukáže červené číslo.";
+    btn.textContent = "Zapnúť upozornenia"; btn.className = "btn"; btn.dataset.akcia = "zapni";
+  }
+}
+$("upBtn").onclick = async () => {
+  const btn = $("upBtn");
+  if (btn.dataset.akcia === "vypni") {
+    const sub = await aktualnyOdber();
+    if (sub) {
+      try { await S.fb.D.remove(S.fb.D.ref(S.fb.db, "push/" + await idOdberu(sub.endpoint))); } catch {}
+      try { await sub.unsubscribe(); } catch {}
+    }
+    toast("Upozornenia vypnuté"); return stavUpozorneni();
+  }
+  // povolenie musí byť vyžiadané hneď po ťuknutí
+  const p = await Notification.requestPermission();
+  if (p !== "granted") { toast("Upozornenia neboli povolené"); return stavUpozorneni(); }
+  btn.disabled = true;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64Bajty(VAPID) });
+    await ulozOdber(sub);
+    toast("🔔 Upozornenia zapnuté");
+  } catch (e) { console.error(e); toast("Nepodarilo sa zapnúť: " + (e.message || e)); }
+  btn.disabled = false;
+  stavUpozorneni();
+};
+function vynulujOdznak() {
+  if (!("serviceWorker" in navigator)) return;
+  try { navigator.clearAppBadge && navigator.clearAppBadge().catch(() => {}); } catch {}
+  navigator.serviceWorker.ready.then((r) => {
+    r.active && r.active.postMessage({ typ: "vynuluj" });
+    r.getNotifications && r.getNotifications().then((ns) => ns.forEach((n) => n.close()));
+  }).catch(() => {});
 }
 $("pristupy").onclick = async (ev) => {
   const k = ev.target.dataset && ev.target.dataset.odober; if (!k) return;
@@ -688,6 +771,15 @@ setInterval(vykresli, 60000); // „pred X min“ sa priebežne aktualizuje
 // ======================================================================
 //  ŠTART
 // ======================================================================
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW", e));
+const tabZOdkazu = (u) => { const m = /#(nove|sklad)$/.exec(u || ""); return m && m[1]; };
+if (tabZOdkazu(location.hash)) { S.tab = tabZOdkazu(location.hash); S.skupina = ""; S.stranka = ""; history.replaceState(null, "", location.pathname + location.search); }
+vynulujOdznak();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") vynulujOdznak(); });
+navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (e) => {
+  const t = e.data && e.data.typ === "otvor" && tabZOdkazu(e.data.url);
+  if (t) { S.tab = t; S.skupina = ""; S.stranka = ""; vykresli(); scrollTo({ top: 0 }); }
+});
 try { await nacitajAuta(); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
 vykresli();
 initFirebase().catch((e) => { console.error(e); $("ucetBtn").hidden = true; });
