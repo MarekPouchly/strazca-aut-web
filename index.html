@@ -33,7 +33,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: inherit; }
 
 /* ---------- hlavička ---------- */
-header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+header { position: fixed; left: 0; right: 0; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: saturate(180%) blur(14px); -webkit-backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid var(--line); padding: env(safe-area-inset-top) 0 0; }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
@@ -68,6 +68,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
   background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
 
 /* ---------- zoznam ---------- */
+body { padding-top: var(--hlavicka, 220px); }
 main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 .info { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted);
   font-size: 14px; margin: 2px 2px 12px; }
@@ -864,13 +865,21 @@ document.addEventListener("click", (e) => {
   else if (e.target.closest("[data-spat]")) prepniTab("vsetky");
 });
 // pri posúvaní nadol schovať vyhľadávanie a chipy, pri posune nahor ich vrátiť
+// hlavička je pevná (position: fixed) a miesto pod ňou drží padding podľa jej rozbalenej výšky,
+// takže zbalenie nehýbe obsahom stránky (inak sa posun a zbalenie navzájom spúšťali – blikanie)
 {
-  let poslY = scrollY;
+  const h = document.querySelector("header");
+  const nastavMiesto = () => { if (!h.classList.contains("zbalene")) document.documentElement.style.setProperty("--hlavicka", h.offsetHeight + "px"); };
+  new ResizeObserver(nastavMiesto).observe(h);
+  nastavMiesto();
+  let poslY = scrollY, zamok = 0;
   addEventListener("scroll", () => {
-    const y = scrollY, h = document.querySelector("header");
-    if (document.activeElement === $("hladat")) { poslY = y; return; }
-    if (y > 200 && y > poslY + 10) h.classList.add("zbalene");
-    else if (y < poslY - 40 || y < 120) h.classList.remove("zbalene");
+    const y = scrollY;
+    if (Date.now() < zamok || document.activeElement === $("hladat")) { poslY = y; return; }
+    let zbal = h.classList.contains("zbalene");
+    if (!zbal && y > 200 && y > poslY + 10) zbal = true;
+    else if (zbal && (y < poslY - 40 || y < 120)) zbal = false;
+    if (zbal !== h.classList.contains("zbalene")) { h.classList.toggle("zbalene", zbal); zamok = Date.now() + 250; }
     if (y > poslY || y < poslY - 40) poslY = y;
   }, { passive: true });
 }
