@@ -481,8 +481,9 @@ function filtruj(zoznam) {
 
 function chipy() {
   const skupiny = [...new Set(S.auta.map((a) => a.skupina))];
-  $("skupinyChips").innerHTML = skupiny.length > 1 ? [["", "Všetko"], ...skupiny.map((s) => [s, s])]
-    .map(([v, t]) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(t)}</button>`).join(" ") : "";
+  const vsetko = `<button class="chip${!S.skupina && !S.stranka ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
+  $("skupinyChips").innerHTML = vsetko + (skupiny.length > 1 ? " " + skupiny
+    .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)}</button>`).join(" ") : "");
   const stranky = Object.keys(ZDROJE).filter((s) => S.auta.some((a) => a.site === s));
   $("strankyChips").innerHTML = stranky.map((s) =>
     `<button class="chip${S.stranka === s ? " aktivny" : ""}" data-stranka="${s}">${esc(ZDROJE[s].nazov)}</button>`).join(" ");
@@ -532,8 +533,9 @@ function vykresli() {
 // ======================================================================
 document.querySelector(".tabs").onclick = (e) => { const t = e.target.closest(".tab"); if (t) { S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 }); } };
 $("filtre").onclick = (e) => {
-  const c = e.target.closest("[data-skupina],[data-stranka]"); if (!c) return;
-  if ("skupina" in c.dataset) S.skupina = c.dataset.skupina;
+  const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka]"); if (!c) return;
+  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; }
+  else if ("skupina" in c.dataset) S.skupina = S.skupina === c.dataset.skupina ? "" : c.dataset.skupina;
   else S.stranka = S.stranka === c.dataset.stranka ? "" : c.dataset.stranka;
   ulozVolby(); vykresli();
 };
