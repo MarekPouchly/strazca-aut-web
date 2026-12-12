@@ -496,10 +496,10 @@ function karta(a, obl, vyradene = false) {
   </article>`;
 }
 
-function filtruj(zoznam) {
+function filtruj(zoznam, ajFiltre = true) {
   const q = S.hladat.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   let r = zoznam.filter((a) =>
-    (!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) &&
+    (!ajFiltre || ((!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka))) &&
     (!q || (a.title + " " + (a.dealer || "")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
   const zor = {
     najnovsie: (a, b) => (b.prvy_krat || 0) - (a.prvy_krat || 0),
@@ -536,11 +536,13 @@ function vykresli() {
   $("aktualizacia").textContent = S.aktualizovane ? `Aktualizované ${pred(S.aktualizovane)}` : "";
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
   chipy();
+  document.querySelector(".chipy").hidden = S.tab === "oblubene";
 
   let html = "", info = "";
   if (S.tab === "oblubene") {
     {
-      const zobraz = obl.filter(({ a }) => filtruj([a]).length).sort((x, y) => (y.o.cas || 0) - (x.o.cas || 0));
+      // v obľúbených platí len vyhľadávanie – filtre predajcu/skupiny by obľúbené autá nečakane schovali
+      const zobraz = obl.filter(({ a }) => filtruj([a], false).length).sort((x, y) => (y.o.cas || 0) - (x.o.cas || 0));
       info = `${zobraz.length} obľúbených`;
       html = zobraz.map(({ a, o }) => karta(a, o)).join("") ||
         `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.${S.moze ? "<br>Ťuknite na hviezdičku pri aute." : ""}</div>`;
