@@ -113,9 +113,10 @@ main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 .stitok.prec { background: var(--danger); }
 /* výbava z inzerátu (vyhrievané čelné sklo, ťažné) – vľavo dole na fotke */
 .vyb-stitky { position: absolute; z-index: 2; left: 10px; bottom: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
-.sklo, .tazne { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 9px; white-space: nowrap;
+.sklo, .tazne, .teplo { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 9px; white-space: nowrap;
   box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .tazne { background: #f5b800; color: #1d1a10; }
+.teplo { background: #ee6a24; color: #fff; }
 .vyb-stitky .k { display: none; }
 .ik { width: 1.05em; height: 1.05em; vertical-align: -0.16em; }
 .sklo.ano { background: #1d6fe0; color: #fff; }
@@ -123,9 +124,11 @@ main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 .sklo.nie s { text-decoration-thickness: 1.5px; }
 .sklo.nevie { background: rgba(0,0,0,.42); color: rgba(255,255,255,.75); font-weight: 600; }
 .zoznam .vyb-stitky { left: 6px; bottom: 6px; right: 6px; gap: 3px; }
-.zoznam .sklo, .zoznam .tazne { font-size: 10.5px; padding: 2px 6px; }
+.zoznam .sklo, .zoznam .tazne, .zoznam .teplo { font-size: 10.5px; padding: 2px 6px; }
 .zoznam .vyb-stitky .d { display: none; } .zoznam .vyb-stitky .k { display: inline; }
+.zoznam .teplo, .zoznam .tazne { padding: 2px 5px; }   /* v zozname len ikona */
 .chip.taznechip.aktivny { background: #f5b800; border-color: #f5b800; color: #1d1a10; }
+.chip.sedadlachip.aktivny, .chip.volantchip.aktivny { background: #ee6a24; border-color: #ee6a24; color: #fff; }
 .chip.sklochip.aktivny { background: #1d6fe0; border-color: #1d6fe0; color: #fff; }
 .hviezda { position: absolute; z-index: 3; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0;
   background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
@@ -367,7 +370,7 @@ const S = {
   auta: [], vyradene: [], sklad: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupina: "", stranka: "", obl: {}, user: null, fb: null,
 };
-const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne }));
+const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant }));
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
 
 // ======================================================================
@@ -773,12 +776,17 @@ window.nahradnaFotka = (img) => {
 // výbava podľa inzerátu: ukazuje sa len to, čo predajca uvádza („ano“); keď neuvádza, nič
 // ikona ťažnej gule – preberá farbu textu (emoji háčika by na žltom štítku zaniklo)
 const IKONA_TAZNE = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="4.5" r="2.9" fill="currentColor"/><path d="M5.5 7.4v3.1a2 2 0 0 0 2 2h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const IKONA_SEDADLO = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 1.8c.9-.4 1.9.1 2.1 1l1.5 6.1h3.7c.9 0 1.6.7 1.6 1.6v.3H6.6c-.8 0-1.4-.5-1.6-1.2L3.3 3.6c-.2-.8.2-1.5.9-1.8Z" fill="currentColor"/><path d="M5.2 13.2h7.4M7 11.8v2.4M11.4 11.8v2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
+const IKONA_VOLANT = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8.6" r="1.7" fill="currentColor"/><path d="M2.6 7.4 6.4 8.2M13.4 7.4 9.6 8.2M8 10.2V13.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const VYBAVA = [
   { k: "sklo", trieda: "sklo ano", text: "❄ <span class=d>Vyhr. čelné sklo</span><span class=k>Vyhr. sklo</span>", chip: "❄ s vyhr. sklom", tip: "vyhrievané čelné sklo" },
-  { k: "tazne", trieda: "tazne", text: IKONA_TAZNE + " Ťažné", chip: IKONA_TAZNE + " s ťažným", tip: "ťažné zariadenie" },
+  { k: "sedadla", trieda: "teplo", text: IKONA_SEDADLO + "<span class=d> Vyhr. sedadlá</span>", chip: IKONA_SEDADLO + " vyhr. sedadlá", tip: "vyhrievané sedadlá" },
+  { k: "volant", trieda: "teplo", text: IKONA_VOLANT + "<span class=d> Vyhr. volant</span>", chip: IKONA_VOLANT + " vyhr. volant", tip: "vyhrievaný volant" },
+  { k: "tazne", trieda: "tazne", text: IKONA_TAZNE + "<span class=d> Ťažné</span>", chip: IKONA_TAZNE + " s ťažným", tip: "ťažné zariadenie" },
 ];
+const ZAP = { sklo: "lenSklo", tazne: "lenTazne", sedadla: "lenSedadla", volant: "lenVolant" };   // zapnuté chipy výbavy
 const vybStitky = (a) => {
-  const s = VYBAVA.filter((v) => a[v.k] === "ano").map((v) => `<span class="${v.trieda}" title="Predajca uvádza ${v.tip}">${v.text}</span>`).join("");
+  const s = VYBAVA.filter((v) => a[v.k] === "ano").map((v) => `<span class="${v.trieda}" title="Predajca uvádza ${v.tip}" aria-label="${v.tip}">${v.text}</span>`).join("");
   return s ? `<span class="vyb-stitky">${s}</span>` : "";
 };
 
@@ -825,7 +833,7 @@ function karta(a, obl, vyradene = false) {
 function filtruj(zoznam, ajFiltre = true) {
   const q = S.hladat.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   let r = zoznam.filter((a) =>
-    (!ajFiltre || ((!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) && (S.tab === "vyradene" || ((!S.lenSklo || a.sklo === "ano") && (!S.lenTazne || a.tazne === "ano"))))) &&
+    (!ajFiltre || ((!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) && (S.tab === "vyradene" || VYBAVA.every((v) => !S[ZAP[v.k]] || a[v.k] === "ano")))) &&
     (!q || (a.title + " " + (a.dealer || "")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
   const zor = {
     najnovsie: (a, b) => (b.prvy_krat || 0) - (a.prvy_krat || 0),
@@ -845,9 +853,9 @@ function chipy() {
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
   if (S.skupina && !pocty[S.skupina] && zdroj.length) S.skupina = "";
   S.stranka = "";
-  const vsetko = `<button class="chip${!S.skupina && !S.lenSklo && !S.lenTazne ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
+  const vsetko = `<button class="chip${!S.skupina && !VYBAVA.some((v) => S[ZAP[v.k]]) ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
   // chipy výbavy – počet zohľadňuje zvolený model aj druhý chip výbavy
-  const zap = { sklo: "lenSklo", tazne: "lenTazne" };
+  const zap = ZAP;
   const skloChip = S.tab === "vyradene" ? "" : VYBAVA.map((v) => {
     const n = zdroj.filter((a) => a[v.k] === "ano" && (!S.skupina || a.skupina === S.skupina)
       && VYBAVA.every((w) => w.k === v.k || !S[zap[w.k]] || a[w.k] === "ano")).length;
@@ -978,9 +986,8 @@ document.querySelector(".tabs").onclick = (e) => {
 };
 $("filtre").onclick = (e) => {
   const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-vyb]"); if (!c) return;
-  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; S.lenSklo = false; S.lenTazne = false; }
-  else if (c.dataset.vyb === "sklo") S.lenSklo = !S.lenSklo;
-  else if (c.dataset.vyb === "tazne") S.lenTazne = !S.lenTazne;
+  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; VYBAVA.forEach((v) => S[ZAP[v.k]] = false); }
+  else if (c.dataset.vyb) S[ZAP[c.dataset.vyb]] = !S[ZAP[c.dataset.vyb]];
   else if ("skupina" in c.dataset) S.skupina = S.skupina === c.dataset.skupina ? "" : c.dataset.skupina;
   else S.stranka = S.stranka === c.dataset.stranka ? "" : c.dataset.stranka;
   ulozVolby(); vykresli();
