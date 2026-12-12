@@ -765,8 +765,7 @@ window.nahradnaFotka = (img) => {
 
 // vyhrievané čelné sklo podľa výbavy v inzeráte: ano / nie / ? (výbava neuvedená) / null (ešte nezistené)
 const skloStitok = (v) => v === "ano" ? `<span class="sklo ano" title="Predajca uvádza vyhrievané čelné sklo">❄ Vyhr. čelné sklo</span>`
-  : v === "nie" ? `<span class="sklo nie" title="Vo výbave v inzeráte nie je">bez vyhr. skla</span>`
-  : v === "?" ? `<span class="sklo nevie" title="Predajca výbavu neuvádza">? sklo neuvedené</span>` : "";
+  : "";   // keď to predajca neuvádza, nič nezobrazovať
 
 function karta(a, obl, vyradene = false) {
   const z = ZDROJE[a.site] || { nazov: a.site, farba: "#666" };
