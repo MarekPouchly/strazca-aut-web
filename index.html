@@ -111,6 +111,15 @@ main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 .stitok.novy { background: var(--accent); }
 .stitok.lacnejsie { background: var(--good); }
 .stitok.prec { background: var(--danger); }
+/* vyhrievané čelné sklo – vľavo dole na fotke */
+.sklo { position: absolute; z-index: 2; left: 10px; bottom: 10px; font-size: 12px; font-weight: 700; border-radius: 999px;
+  padding: 4px 9px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; }
+.sklo.ano { background: #1f8a4c; color: #fff; }
+.sklo.nie { background: rgba(0,0,0,.55); color: rgba(255,255,255,.82); }
+.sklo.nie s { text-decoration-thickness: 1.5px; }
+.sklo.nevie { background: rgba(0,0,0,.42); color: rgba(255,255,255,.75); font-weight: 600; }
+.zoznam .sklo { left: 6px; bottom: 6px; font-size: 10.5px; padding: 2px 6px; }
+.chip.sklochip.aktivny { background: #1f8a4c; border-color: #1f8a4c; color: #fff; }
 .hviezda { position: absolute; z-index: 3; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0;
   background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
   transition: transform .12s; }
@@ -351,7 +360,7 @@ const S = {
   auta: [], vyradene: [], sklad: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupina: "", stranka: "", obl: {}, user: null, fb: null,
 };
-const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit }));
+const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo }));
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
 
 // ======================================================================
@@ -754,6 +763,11 @@ window.nahradnaFotka = (img) => {
   else img.remove();
 };
 
+// vyhrievané čelné sklo podľa výbavy v inzeráte: ano / nie / ? (výbava neuvedená) / null (ešte nezistené)
+const skloStitok = (v) => v === "ano" ? `<span class="sklo ano" title="Predajca uvádza vyhrievané čelné sklo">❄ Vyhr. čelné sklo</span>`
+  : v === "nie" ? `<span class="sklo nie" title="Vo výbave v inzeráte nie je">bez vyhr. skla</span>`
+  : v === "?" ? `<span class="sklo nevie" title="Predajca výbavu neuvádza">? sklo neuvedené</span>` : "";
+
 function karta(a, obl, vyradene = false) {
   const z = ZDROJE[a.site] || { nazov: a.site, farba: "#666" };
   const k = kluc(a.k), jeObl = !!obl, zmizlo = !!(obl && obl.zmizlo);
@@ -776,7 +790,7 @@ function karta(a, obl, vyradene = false) {
   return `<article class="karta${zmizlo ? " zmiznute" : ""}">
     <div class="fotobox">
       <div class="foto"><span class="bez">Bez fotky</span>${foto}
-        <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}</div>
+        <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}${vyradene ? "" : skloStitok(a.sklo)}</div>
       ${jeObl && !vyradene ? `<span class="ulozil" title="Uložené ${new Date(obl.cas).toLocaleDateString("sk-SK")}">Uložil(a) ${esc(obl.pridal || "")}</span>` : ""}
       ${S.fb && !vyradene && (S.moze || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
@@ -797,7 +811,7 @@ function karta(a, obl, vyradene = false) {
 function filtruj(zoznam, ajFiltre = true) {
   const q = S.hladat.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   let r = zoznam.filter((a) =>
-    (!ajFiltre || ((!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka))) &&
+    (!ajFiltre || ((!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) && (!S.lenSklo || S.tab === "vyradene" || a.sklo === "ano"))) &&
     (!q || (a.title + " " + (a.dealer || "")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
   const zor = {
     najnovsie: (a, b) => (b.prvy_krat || 0) - (a.prvy_krat || 0),
@@ -817,8 +831,11 @@ function chipy() {
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
   if (S.skupina && !pocty[S.skupina] && zdroj.length) S.skupina = "";
   S.stranka = "";
-  const vsetko = `<button class="chip${!S.skupina ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
-  $("skupinyChips").innerHTML = vsetko + (skupiny.length > 1 ? " " + skupiny
+  const vsetko = `<button class="chip${!S.skupina && !S.lenSklo ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
+  const sSklom = S.tab === "vyradene" ? 0 : zdroj.filter((a) => a.sklo === "ano" && (!S.skupina || a.skupina === S.skupina)).length;
+  if (!sSklom && S.tab !== "vyradene") S.lenSklo = S.lenSklo && zdroj.some((a) => a.sklo === "ano");
+  const skloChip = sSklom || S.lenSklo ? ` <button class="chip sklochip${S.lenSklo ? " aktivny" : ""}" data-sklo="1" title="Len autá, pri ktorých predajca uvádza vyhrievané čelné sklo">❄ s vyhr. sklom <span class="cpocet">${sSklom}</span></button>` : "";
+  $("skupinyChips").innerHTML = vsetko + skloChip + (skupiny.length > 1 ? " " + skupiny
     .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)} <span class="cpocet">${pocty[v]}</span></button>`).join(" ") : "");
   $("strankyChips").innerHTML = "";
   document.querySelector(".chipy .oddel").hidden = true;
@@ -941,8 +958,9 @@ document.querySelector(".tabs").onclick = (e) => {
   S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 });
 };
 $("filtre").onclick = (e) => {
-  const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka]"); if (!c) return;
-  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; }
+  const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-sklo]"); if (!c) return;
+  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; S.lenSklo = false; }
+  else if ("sklo" in c.dataset) S.lenSklo = !S.lenSklo;
   else if ("skupina" in c.dataset) S.skupina = S.skupina === c.dataset.skupina ? "" : c.dataset.skupina;
   else S.stranka = S.stranka === c.dataset.stranka ? "" : c.dataset.stranka;
   ulozVolby(); vykresli();
