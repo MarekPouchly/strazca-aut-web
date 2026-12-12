@@ -148,6 +148,8 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 .pridaj{display:flex;gap:8px;margin-bottom:14px}.pridaj input{flex:1;min-width:0}
 .btn.maly{width:auto;padding:0 16px;margin:0}
 .btn.sedy{background:#5b6672}
+.ulozil{position:absolute;z-index:3;right:62px;top:18px;max-width:calc(100% - 80px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:13px;font-weight:700;color:#14181d;background:rgba(255,255,255,.94);border-radius:999px;padding:6px 11px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
@@ -478,6 +480,7 @@ function karta(a, obl, vyradene = false) {
     <div class="fotobox">
       <a class="foto" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="bez">Fotka v inzeráte →</span>${foto}
         <span class="stitky">${stitky}</span></a>
+      ${jeObl && !vyradene ? `<span class="ulozil" title="Uložené ${new Date(obl.cas).toLocaleDateString("sk-SK")}">Uložil(a) ${esc(obl.pridal || "")}</span>` : ""}
       ${S.fb && !vyradene && (S.moze || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
     <div class="telo">
@@ -486,8 +489,7 @@ function karta(a, obl, vyradene = false) {
       <div class="cena"><b>${eur(a.price)}</b>${lacnejsie ? `<s>${eur(a.cena_povodna)}</s>` : ""}</div>
       <div class="meta">${meta}</div>
       <div class="meta">${esc(a.dealer || "")}${pridane ? `<span class="bod">·</span>${pridane}` : ""}</div>
-      ${jeObl ? `<div class="pridal">★ pridal(a) ${esc(obl.pridal || "")} · ${new Date(obl.cas).toLocaleDateString("sk-SK")}</div>
-        ${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
+      ${jeObl ? `${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
           : (obl.poznamka ? `<div class="pridal">📝 ${esc(obl.poznamka)}</div>` : "")}` : ""}
       <div class="tlacidla"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener">Otvoriť inzerát</a></div>
     </div>
