@@ -316,11 +316,21 @@ function pripojOblubene() {
   if (S.fb.odhlasit) { S.fb.odhlasit(); S.fb.odhlasit = null; }
   S.obl = {};
   $("overenie").hidden = !(u && !u.emailVerified);
-  if (u && u.emailVerified) {
-    S.fb.odhlasit = D.onValue(D.ref(db, "oblubene"), (snap) => { S.obl = snap.val() || {}; vykresli(); },
-      () => { S.obl = {}; toast("Tento účet nemá prístup k obľúbeným – napíš Marekovi"); vykresli(); });
-  }
+  if (u && u.emailVerified) odoberajOblubene(u, true);
   vykresli();
+}
+// prihlásenie si pamätá aj starší „preukaz“, v ktorom e-mail ešte nebol overený – pri odmietnutí ho obnoviť a skúsiť znova
+function odoberajOblubene(u, znova) {
+  const { D, db } = S.fb;
+  S.fb.odhlasit = D.onValue(D.ref(db, "oblubene"), (snap) => { S.obl = snap.val() || {}; vykresli(); },
+    async () => {
+      S.obl = {}; vykresli();
+      if (znova && S.user === u) {
+        try { await u.getIdToken(true); } catch {}
+        if (S.user === u) { odoberajOblubene(u, false); return; }
+      }
+      toast("Tento účet nemá prístup k obľúbeným – napíš Marekovi");
+    });
 }
 async function prepniOblubene(a) {
   if (!S.fb) return;
