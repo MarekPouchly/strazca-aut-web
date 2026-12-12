@@ -190,7 +190,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 <dialog id="dlg">
   <form class="dlg" id="loginForm" method="dialog">
     <h2 id="dlgNadpis">Prihlásenie</h2>
-    <p id="dlgPopis">Obľúbené vidia len ľudia, ktorým Marek povolil prístup. Prihlásiť sa treba na každom zariadení iba raz.</p>
+    <p id="dlgPopis">Obľúbené môžu pridávať len ľudia, ktorým Marek povolil prístup. Vidieť ich môže každý. Prihlásiť sa treba na každom zariadení iba raz.</p>
     <input id="lMeno" type="text" placeholder="Meno (napr. Marek)" autocomplete="nickname" hidden>
     <input id="lEmail" type="email" placeholder="E-mail" autocomplete="email" required>
     <input id="lHeslo" type="password" placeholder="Heslo (aspoň 6 znakov)" autocomplete="current-password" required minlength="6">
@@ -207,7 +207,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
     <h2>Účet</h2>
     <p id="ucetInfo"></p>
     <div id="spravca" hidden>
-      <h3 class="podnadpis">Kto má prístup k obľúbeným</h3>
+      <h3 class="podnadpis">Kto môže pridávať obľúbené</h3>
       <p class="mensie">Pridaný človek si na stránke vytvorí účet s týmto e-mailom a potvrdí ho.</p>
       <ul class="pristupy" id="pristupy"></ul>
       <form class="pridaj" id="pridajForm">
@@ -302,6 +302,7 @@ async function initFirebase() {
   const app = initializeApp(FIREBASE);
   const auth = A.getAuth(app), db = D.getDatabase(app);
   S.fb = { A, D, auth, db, odhlasit: null };
+  odoberajOblubene();
   A.onAuthStateChanged(auth, (u) => { S.user = u; pripojOblubene(); });
   // po kliknutí na overovací odkaz v e-maile – pri návrate do stránky skontrolovať znova
   document.addEventListener("visibilitychange", async () => {
@@ -313,41 +314,54 @@ async function initFirebase() {
 function pripojOblubene() {
   const { D, db } = S.fb, u = S.user;
   $("ucetBtn").textContent = u ? (u.displayName || u.email.split("@")[0]) : "Prihlásiť";
-  if (S.fb.odhlasit) { S.fb.odhlasit(); S.fb.odhlasit = null; }
-  S.obl = {};
   $("overenie").hidden = !(u && !u.emailVerified);
-  if (u && u.emailVerified) odoberajOblubene(u, true);
+  S.moze = false;
+  if (u && u.emailVerified) zistiPravo(u, true);
   vykresli();
 }
-// prihlásenie si pamätá aj starší „preukaz“, v ktorom e-mail ešte nebol overený – pri odmietnutí ho obnoviť a skúsiť znova
-function odoberajOblubene(u, znova) {
+// obľúbené sú verejné – vidí ich každý, aj neprihlásený
+function odoberajOblubene() {
   const { D, db } = S.fb;
-  S.fb.odhlasit = D.onValue(D.ref(db, "oblubene"), (snap) => { S.obl = snap.val() || {}; vykresli(); },
-    async () => {
-      S.obl = {}; vykresli();
-      if (znova && S.user === u) {
-        try { await u.getIdToken(true); } catch {}
-        if (S.user === u) { odoberajOblubene(u, false); return; }
-      }
-      toast("Tento účet nemá prístup k obľúbeným – napíš Marekovi");
-    });
+  D.onValue(D.ref(db, "oblubene"), (snap) => { S.obl = snap.val() || {}; vykresli(); },
+    (e) => console.error("Obľúbené sa nenačítali", e));
+}
+// smie prihlásený pridávať/odoberať? (správca alebo človek zo zoznamu povolených)
+async function zistiPravo(u, znova) {
+  if (u.email.toLowerCase() === SPRAVCA) { S.moze = true; vykresli(); return; }
+  const { D, db } = S.fb;
+  try {
+    const snap = await D.get(D.ref(db, "povoleni/" + kluceEmail(u.email)));
+    if (S.user === u) { S.moze = snap.exists(); vykresli(); }
+  } catch (e) {
+    // starší „preukaz“ z čias pred overením e-mailu – obnoviť a skúsiť znova
+    if (znova && S.user === u) { try { await u.getIdToken(true); } catch {} return zistiPravo(u, false); }
+  }
 }
 async function prepniOblubene(a) {
   if (!S.fb) return;
   if (!S.user) { otvorLogin(); return; }
   if (!S.user.emailVerified) { toast("Najprv potvrď e-mail (odkaz v schránke)"); return; }
+  if (!S.moze) { toast("Tento účet nemá právo pridávať obľúbené – napíš Marekovi"); return; }
   const { D, db } = S.fb, k = kluc(a.k), ref = D.ref(db, "oblubene/" + k);
-  if (S.obl[k]) { await D.remove(ref); toast("Odobraté z obľúbených"); }
+  if (S.obl[k]) { await zapis(() => D.remove(ref)); toast("Odobraté z obľúbených"); }
   else {
     const { prvy_krat, ...auto } = a;
-    await D.set(ref, { auto: { ...auto, prvy_krat: new Date(prvy_krat).toISOString() },
-      pridal: S.user.displayName || S.user.email.split("@")[0], cas: Date.now(), poznamka: "" });
+    await zapis(() => D.set(ref, { auto: { ...auto, prvy_krat: new Date(prvy_krat).toISOString() },
+      pridal: S.user.displayName || S.user.email.split("@")[0], cas: Date.now(), poznamka: "" }));
     toast("★ Pridané do obľúbených");
   }
 }
+// zápis do databázy; pri odmietnutí obnoví prihlásenie (starší „preukaz“) a skúsi ešte raz
+async function zapis(fn) {
+  try { return await fn(); }
+  catch (e) {
+    try { await S.user.getIdToken(true); return await fn(); }
+    catch (e2) { toast("Uloženie sa nepodarilo – skús sa odhlásiť a prihlásiť"); throw e2; }
+  }
+}
 async function ulozPoznamku(k, text) {
-  if (!S.fb || !S.user) return;
-  await S.fb.D.set(S.fb.D.ref(S.fb.db, `oblubene/${k}/poznamka`), text);
+  if (!S.fb || !S.moze) return;
+  await zapis(() => S.fb.D.set(S.fb.D.ref(S.fb.db, `oblubene/${k}/poznamka`), text));
   toast("Poznámka uložená");
 }
 
@@ -464,7 +478,7 @@ function karta(a, obl, vyradene = false) {
     <div class="fotobox">
       <a class="foto" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="bez">Fotka v inzeráte →</span>${foto}
         <span class="stitky">${stitky}</span></a>
-      ${S.fb && !vyradene ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
+      ${S.fb && !vyradene && (S.moze || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
     <div class="telo">
       <div class="zdroj" style="color:${z.farba}">${esc(z.nazov)}</div>
@@ -473,7 +487,8 @@ function karta(a, obl, vyradene = false) {
       <div class="meta">${meta}</div>
       <div class="meta">${esc(a.dealer || "")}${pridane ? `<span class="bod">·</span>${pridane}` : ""}</div>
       ${jeObl ? `<div class="pridal">★ pridal(a) ${esc(obl.pridal || "")} · ${new Date(obl.cas).toLocaleDateString("sk-SK")}</div>
-        <textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>` : ""}
+        ${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
+          : (obl.poznamka ? `<div class="pridal">📝 ${esc(obl.poznamka)}</div>` : "")}` : ""}
       <div class="tlacidla"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener">Otvoriť inzerát</a></div>
     </div>
   </article>`;
@@ -522,13 +537,11 @@ function vykresli() {
 
   let html = "", info = "";
   if (S.tab === "oblubene") {
-    if (S.fb && !S.user) {
-      html = `<div class="prazdne"><div class="velke">★</div>Obľúbené uvidíte po prihlásení.<br><br><button class="btn" id="loginVPrazdnom" style="flex:none;padding:11px 22px">Prihlásiť sa</button></div>`;
-    } else {
+    {
       const zobraz = obl.filter(({ a }) => filtruj([a]).length).sort((x, y) => (y.o.cas || 0) - (x.o.cas || 0));
       info = `${zobraz.length} obľúbených`;
       html = zobraz.map(({ a, o }) => karta(a, o)).join("") ||
-        `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.<br>Ťuknite na hviezdičku pri aute.</div>`;
+        `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.${S.moze ? "<br>Ťuknite na hviezdičku pri aute." : ""}</div>`;
     }
   } else if (S.tab === "vyradene") {
     const zoznam = filtruj(S.vyradene);
