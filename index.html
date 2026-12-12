@@ -158,6 +158,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 .ulozil{position:absolute;z-index:3;right:62px;top:18px;max-width:calc(100% - 80px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-size:13px;font-weight:700;color:#14181d;background:rgba(255,255,255,.94);border-radius:999px;padding:6px 11px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .cena .zlava{font-size:13px;font-weight:700;color:var(--good);background:var(--good-soft);border-radius:999px;padding:2px 8px}
+.chip .cpocet { opacity: .55; font-size: 12px; margin-left: 2px; }
 </style>
 </head>
 <body>
@@ -298,6 +299,16 @@ let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("vidno"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("vidno"), 2200); }
 // nové = Strážca ho našiel dnes (do polnoci zostáva v záložke Nové)
 const dnesOd = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+// model auta z názvu inzerátu (na filtrovanie podľa modelu)
+const MODELY = ["Octavia", "Superb", "Karoq", "Kodiaq", "Kamiq", "Scala", "Fabia", "Rapid", "Enyaq", "Elroq", "Yeti",
+  "T-Roc", "T-Cross", "Tiguan", "Touran", "Taigo", "Tayron", "Passat", "Arteon", "Golf", "Polo", "Touareg", "Sharan",
+  "Caddy", "Multivan", "ID.3", "ID.4", "ID.5", "ID.7", "Corolla", "Yaris", "C-HR", "RAV-?4"];
+function model(t) {
+  t = t || "";
+  const m = MODELY.find((x) => new RegExp("(^|[^A-Za-z])" + x.replace(".", "\\.") + "(?![A-Za-z])", "i").test(t));
+  if (m === "RAV-?4") return "RAV4";
+  return m || "Iné";  // kombi a hatchback sa v inzerátoch označujú nejednotne, preto len model
+}
 const jeNove = (a) => a.prvy_krat >= dnesOd();
 
 // ======================================================================
@@ -306,8 +317,8 @@ const jeNove = (a) => a.prvy_krat >= dnesOd();
 async function nacitajAuta() {
   const r = await fetch("auta.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
   const d = await r.json();
-  S.auta = d.auta.map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) }));
-  S.vyradene = (d.vyradene || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
+  S.auta = d.auta.map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) }));
+  S.vyradene = (d.vyradene || []).map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.sklad = (d.sklad || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.aktualizovane = Date.parse(d.aktualizovane);
 }
@@ -551,14 +562,18 @@ function filtruj(zoznam, ajFiltre = true) {
 }
 
 function chipy() {
-  const zdroj = S.tab === "sklad" ? S.sklad : S.auta.concat(S.tab === "vyradene" ? S.vyradene : []);
-  const skupiny = [...new Set(zdroj.map((a) => a.skupina).filter(Boolean))];
-  const vsetko = `<button class="chip${!S.skupina && !S.stranka ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
+  // filter podľa modelu (predajca nehrá rolu – všetci sú autorizovaní)
+  const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "nove" ? S.auta.filter(jeNove) : S.auta;
+  const pocty = {};
+  zdroj.forEach((a) => { if (a.skupina) pocty[a.skupina] = (pocty[a.skupina] || 0) + 1; });
+  const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
+  if (S.skupina && !pocty[S.skupina] && zdroj.length) S.skupina = "";
+  S.stranka = "";
+  const vsetko = `<button class="chip${!S.skupina ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
   $("skupinyChips").innerHTML = vsetko + (skupiny.length > 1 ? " " + skupiny
-    .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)}</button>`).join(" ") : "");
-  const stranky = Object.keys(ZDROJE).filter((s) => zdroj.some((a) => a.site === s));
-  $("strankyChips").innerHTML = stranky.map((s) =>
-    `<button class="chip${S.stranka === s ? " aktivny" : ""}" data-stranka="${s}">${esc(ZDROJE[s].nazov)}</button>`).join(" ");
+    .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)} <span class="cpocet">${pocty[v]}</span></button>`).join(" ") : "");
+  $("strankyChips").innerHTML = "";
+  document.querySelector(".chipy .oddel").hidden = true;
 }
 
 function vykresli() {
@@ -618,7 +633,7 @@ function vykresli() {
 // ======================================================================
 document.querySelector(".tabs").onclick = (e) => {
   const t = e.target.closest(".tab"); if (!t) return;
-  if ((t.dataset.tab === "sklad") !== (S.tab === "sklad")) { S.skupina = ""; S.stranka = ""; ulozVolby(); }
+  if (t.dataset.tab !== S.tab) { S.skupina = ""; S.stranka = ""; ulozVolby(); }
   S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 });
 };
 $("filtre").onclick = (e) => {
