@@ -185,7 +185,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 <main class="wrap">
   <div class="overenie" id="overenie" hidden>📧 Potvrď svoj e-mail – poslali sme ti odkaz (pozri aj Spam). Potom sa sem vráť.
     <button id="overitZnova" type="button">Poslať znova</button></div>
-  <div class="info"><span id="infoText"></span><button id="videneBtn" hidden>Označiť ako videné</button></div>
+  <div class="info"><span id="infoText"></span></div>
   <div class="mriezka" id="mriezka"></div>
 </main>
 
@@ -253,7 +253,6 @@ const $ = (id) => document.getElementById(id);
 const S = {
   auta: [], vyradene: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupina: "", stranka: "", obl: {}, user: null, fb: null,
-  minulaNavsteva: Number(localStorage.getItem("posledna_navsteva") || 0),
 };
 const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka }));
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
@@ -276,7 +275,9 @@ function pred(ts) {
 }
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("vidno"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("vidno"), 2200); }
-const jeNove = (a) => S.minulaNavsteva && a.prvy_krat > S.minulaNavsteva;
+// nové = Strážca ho našiel dnes (do polnoci zostáva v záložke Nové)
+const dnesOd = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const jeNove = (a) => a.prvy_krat >= dnesOd();
 
 // ======================================================================
 //  DÁTA
@@ -287,7 +288,6 @@ async function nacitajAuta() {
   S.auta = d.auta.map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) }));
   S.vyradene = (d.vyradene || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.aktualizovane = Date.parse(d.aktualizovane);
-  if (!S.minulaNavsteva) { S.minulaNavsteva = Date.now(); localStorage.setItem("posledna_navsteva", String(S.minulaNavsteva)); }
 }
 
 // ======================================================================
@@ -555,13 +555,12 @@ function vykresli() {
   } else {
     const zoznam = filtruj(S.tab === "nove" ? nove : S.auta);
     info = S.tab === "nove"
-      ? (S.minulaNavsteva ? `${zoznam.length} nových od ${new Date(S.minulaNavsteva).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : "")
+      ? `${zoznam.length} ${zoznam.length === 1 ? "nové auto" : zoznam.length >= 2 && zoznam.length <= 4 ? "nové autá" : "nových áut"} dnes`
       : `${zoznam.length} áut`;
     html = zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("") ||
-      `<div class="prazdne"><div class="velke">${S.tab === "nove" ? "✓" : "🔍"}</div>${S.tab === "nove" ? "Nič nové od vašej poslednej návštevy." : "Filtru nevyhovuje žiadne auto."}</div>`;
+      `<div class="prazdne"><div class="velke">${S.tab === "nove" ? "✓" : "🔍"}</div>${S.tab === "nove" ? "Dnes zatiaľ nepribudlo žiadne nové auto." : "Filtru nevyhovuje žiadne auto."}</div>`;
   }
   $("infoText").textContent = info;
-  $("videneBtn").hidden = !(S.tab === "nove" && nove.length);
   $("mriezka").innerHTML = html;
   const lp = $("loginVPrazdnom"); if (lp) lp.onclick = otvorLogin;
 }
@@ -588,9 +587,6 @@ $("mriezka").onclick = (e) => {
 };
 $("mriezka").addEventListener("change", (e) => { if (e.target.classList.contains("poznamka")) ulozPoznamku(e.target.dataset.k, e.target.value.trim()); });
 $("mriezka").addEventListener("input", (e) => { if (e.target.classList.contains("poznamka")) { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; } });
-$("videneBtn").onclick = () => { S.minulaNavsteva = Date.now(); localStorage.setItem("posledna_navsteva", String(S.minulaNavsteva)); vykresli(); toast("Všetko označené ako videné"); };
-// návšteva sa zapíše, keď stránku zatvoríte / prepnete inam (nové ostanú vyznačené počas celej návštevy)
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") localStorage.setItem("posledna_navsteva", String(Date.now())); });
 setInterval(vykresli, 60000); // „pred X min“ sa priebežne aktualizuje
 
 // ======================================================================
