@@ -39,7 +39,15 @@ header { position: fixed; left: 0; right: 0; top: 0; z-index: 20; background: co
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
 .top { display: flex; align-items: center; gap: 12px; padding: 12px 0 8px; }
 .top h1 { font-size: 22px; margin: 0; letter-spacing: -.3px; }
-.top .sub { font-size: 13px; color: var(--muted); }
+.top .sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .sub .dalsia { color: var(--text); opacity: .8; }
+.top .sub .bezi { color: var(--accent); }
+.top .sub .m { display: none; }
+@media (max-width: 480px) {   /* na mobile dva krátke riadky namiesto jedného dlhého */
+  .top .sub { white-space: normal; line-height: 1.3; }
+  .top .sub .sep, .top .sub .d { display: none; } .top .sub .m { display: inline; }
+  .top .sub .dalsia, .top .sub .bezi { display: block; }
+}
 .top .grow { flex: 1; min-width: 0; }
 .ucet { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px;
   font-size: 14px; cursor: pointer; white-space: nowrap; }
@@ -361,6 +369,37 @@ function pred(ts) {
   const d = Math.round(h / 24); if (d === 1) return "včera";
   if (d < 7) return `pred ${d} dňami`;
   return new Date(ts).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric" });
+}
+// ---- rozvrh kontrol (spúšťa cron-job.org, čas Bratislava) ----
+// denne 6:23–22:23 každé 2 hodiny, v pracovné dni navyše 7:23–15:23 (teda každú hodinu 6–15)
+const ROZVRH = { minuta: 23, denne: [6, 8, 10, 12, 14, 16, 18, 20, 22], pracovne: [7, 9, 11, 13, 15], behMin: 8 };
+function casBA(d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bratislava", weekday: "short",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value]));
+  return { den: { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday], min: +p.hour * 60 + +p.minute };
+}
+const terminy = (den) => [...ROZVRH.denne, ...(den <= 5 ? ROZVRH.pracovne : [])].sort((a, b) => a - b).map((h) => h * 60 + ROZVRH.minuta);
+function stavKontroly() {
+  const { den, min } = casBA();
+  // kontrola beží: termín bol pred chvíľou a zoznam ešte nie je novší ako ten termín
+  for (const t of terminy(den))
+    if (min >= t && min < t + ROZVRH.behMin && S.aktualizovane && Date.now() - S.aktualizovane > (min - t + 1) * 60000) return { bezi: true };
+  for (let k = 0; k < 3; k++) {
+    const d = ((den - 1 + k) % 7) + 1;
+    for (const t of terminy(d)) { const o = k * 1440 + t - min; if (o > 0) return { o, t, k }; }
+  }
+  return null;
+}
+function popisAktualizacie() {
+  if (!S.aktualizovane) return "";
+  const s = stavKontroly();
+  let dalsia = "";
+  if (s && s.bezi) dalsia = `<span class="bezi"><span class="d">kontrolujem</span><span class="m">Kontrolujem</span> inzeráty…</span>`;
+  else if (s) {
+    const hm = `${Math.floor(s.t / 60)}:${String(s.t % 60).padStart(2, "0")}`;
+    dalsia = `<span class="dalsia"><span class="d">ďalšia</span><span class="m">Ďalšia kontrola</span> ${s.o <= 60 ? `o ${s.o} min` : s.k === 1 ? `zajtra o ${hm}` : `o ${hm}`}</span>`;
+  }
+  return `Aktualizované ${esc(pred(S.aktualizovane))}${dalsia ? `<span class="sep"> · </span>` + dalsia : ""}`;
 }
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("vidno"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("vidno"), 2200); }
@@ -803,7 +842,7 @@ function vykresli() {
   $("pNove").textContent = nove.length; $("pNove").classList.toggle("nove", nove.length > 0);
   $("pObl").textContent = obl.length;
   $("pSklad").textContent = S.sklad.length;
-  $("aktualizacia").textContent = S.aktualizovane ? `Aktualizované ${pred(S.aktualizovane)}` : "";
+  $("aktualizacia").innerHTML = popisAktualizacie();
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
   chipy();
   document.querySelector(".chipy").hidden = S.tab === "oblubene";
@@ -911,6 +950,21 @@ $("mriezka").onclick = (e) => {
 $("mriezka").addEventListener("change", (e) => { if (e.target.classList.contains("poznamka")) ulozPoznamku(e.target.dataset.k, e.target.value.trim()); });
 $("mriezka").addEventListener("input", (e) => { if (e.target.classList.contains("poznamka")) { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; } });
 setInterval(vykresli, 60000); // „pred X min“ sa priebežne aktualizuje
+$("aktualizacia").title = "Strážca kontroluje inzeráty denne 6:23–22:23 každé 2 hodiny, v pracovné dni 6:23–15:23 každú hodinu";
+// počas kontroly a po návrate do aplikácie potichu dotiahnuť nový zoznam
+async function skusNoveData() {
+  const predtym = S.aktualizovane;
+  try { await nacitajAuta(); } catch { return; }
+  if (S.aktualizovane > predtym) { vykresli(); toast("Zoznam áut aktualizovaný"); }
+}
+setInterval(() => {
+  $("aktualizacia").innerHTML = popisAktualizacie();
+  const s = stavKontroly();
+  if (s && s.bezi && document.visibilityState === "visible") skusNoveData();
+}, 30000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && S.aktualizovane && Date.now() - S.aktualizovane > 20 * 60000) skusNoveData();
+});
 
 // ======================================================================
 //  ŠTART
