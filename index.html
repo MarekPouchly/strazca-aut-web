@@ -44,8 +44,8 @@ header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, v
 .ucet { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px;
   font-size: 14px; cursor: pointer; white-space: nowrap; }
 
-.tabs { display: flex; gap: 4px; background: var(--chip); border-radius: 12px; padding: 4px; margin-bottom: 10px; }
-.tab { flex: 1; white-space: nowrap; border: 0; background: transparent; border-radius: 9px; padding: 9px 6px; font-weight: 600;
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; background: var(--chip); border-radius: 12px; padding: 4px; margin-bottom: 10px; }
+.tab { flex: 1 0 auto; white-space: nowrap; border: 0; background: transparent; border-radius: 9px; padding: 9px 6px; font-weight: 600;
   font-size: 15px; color: var(--muted); cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; }
 .tab.aktivny { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
 .tab .pocet { font-size: 12px; font-weight: 700; background: var(--line); color: var(--muted);
@@ -133,7 +133,8 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
   .wrap { padding: 0 12px; }
   .mriezka { grid-template-columns: 1fr; gap: 12px; }
   .top h1 { font-size: 20px; }
-  .tab { font-size: 14px; gap: 5px; padding: 9px 4px; }
+  .tab { font-size: 13px; gap: 4px; padding: 8px 7px; }
+  .tab .pocet { padding: 1px 5px; font-size: 11px; }
 }
 .overenie{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#fff4d6;color:#6b4e00;font-size:14px;line-height:1.4}
 .overenie button{margin-left:6px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;font:inherit;cursor:pointer}
@@ -163,6 +164,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
       <button class="tab aktivny" data-tab="vsetky">Všetky <span class="pocet" id="pVsetky">0</span></button>
       <button class="tab" data-tab="nove">Nové <span class="pocet" id="pNove">0</span></button>
       <button class="tab" data-tab="oblubene">★ Obľúbené <span class="pocet" id="pObl">0</span></button>
+      <button class="tab" data-tab="vyradene">Vyradené <span class="pocet" id="pVyr">0</span></button>
     </div>
     <div class="filtre" id="filtre">
       <input class="hladat" id="hladat" type="search" placeholder="Hľadať model, motor…" autocomplete="off">
@@ -247,7 +249,7 @@ const ZDROJE = {
 // ======================================================================
 const $ = (id) => document.getElementById(id);
 const S = {
-  auta: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
+  auta: [], vyradene: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupina: "", stranka: "", obl: {}, user: null, fb: null,
   minulaNavsteva: Number(localStorage.getItem("posledna_navsteva") || 0),
 };
@@ -281,6 +283,7 @@ async function nacitajAuta() {
   const r = await fetch("auta.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
   const d = await r.json();
   S.auta = d.auta.map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) }));
+  S.vyradene = (d.vyradene || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.aktualizovane = Date.parse(d.aktualizovane);
   if (!S.minulaNavsteva) { S.minulaNavsteva = Date.now(); localStorage.setItem("posledna_navsteva", String(S.minulaNavsteva)); }
 }
@@ -433,11 +436,13 @@ $("ucetZavriet").onclick = () => $("dlgUcet").close();
 // ======================================================================
 const HVIEZDA = `<svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="none" stroke="#4a5560" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 
-function karta(a, obl) {
+function karta(a, obl, vyradene = false) {
   const z = ZDROJE[a.site] || { nazov: a.site, farba: "#666" };
   const k = kluc(a.k), jeObl = !!obl, zmizlo = !!(obl && obl.zmizlo);
   const lacnejsie = a.cena_povodna && a.price && a.price < a.cena_povodna;
-  const stitky = [
+  const stitky = vyradene ? [
+    `<span class="stitok prec">✕ ${esc(a.dovod)}</span>`, jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
+  ].join("") : [
     zmizlo ? `<span class="stitok prec">Už nie je v ponuke</span>` : "",
     !zmizlo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
     !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(a.cena_povodna - a.price)}</span>` : "",
@@ -449,7 +454,7 @@ function karta(a, obl) {
     <div class="fotobox">
       <a class="foto" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="bez">Fotka v inzeráte →</span>${foto}
         <span class="stitky">${stitky}</span></a>
-      ${S.fb ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
+      ${S.fb && !vyradene ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
     <div class="telo">
       <div class="zdroj" style="color:${z.farba}">${esc(z.nazov)}</div>
@@ -467,7 +472,7 @@ function karta(a, obl) {
 function filtruj(zoznam) {
   const q = S.hladat.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   let r = zoznam.filter((a) =>
-    (!S.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) &&
+    (!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) &&
     (!q || (a.title + " " + (a.dealer || "")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
   const zor = {
     najnovsie: (a, b) => (b.prvy_krat || 0) - (a.prvy_krat || 0),
@@ -484,7 +489,7 @@ function chipy() {
   const vsetko = `<button class="chip${!S.skupina && !S.stranka ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
   $("skupinyChips").innerHTML = vsetko + (skupiny.length > 1 ? " " + skupiny
     .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)}</button>`).join(" ") : "");
-  const stranky = Object.keys(ZDROJE).filter((s) => S.auta.some((a) => a.site === s));
+  const stranky = Object.keys(ZDROJE).filter((s) => S.auta.some((a) => a.site === s) || S.vyradene.some((a) => a.site === s));
   $("strankyChips").innerHTML = stranky.map((s) =>
     `<button class="chip${S.stranka === s ? " aktivny" : ""}" data-stranka="${s}">${esc(ZDROJE[s].nazov)}</button>`).join(" ");
 }
@@ -500,6 +505,7 @@ function vykresli() {
   $("pVsetky").textContent = S.auta.length;
   $("pNove").textContent = nove.length; $("pNove").classList.toggle("nove", nove.length > 0);
   $("pObl").textContent = obl.length;
+  $("pVyr").textContent = S.vyradene.length;
   $("aktualizacia").textContent = S.aktualizovane ? `Aktualizované ${pred(S.aktualizovane)}` : "";
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
   chipy();
@@ -514,6 +520,11 @@ function vykresli() {
       html = zobraz.map(({ a, o }) => karta(a, o)).join("") ||
         `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.<br>Ťuknite na hviezdičku pri aute.</div>`;
     }
+  } else if (S.tab === "vyradene") {
+    const zoznam = filtruj(S.vyradene);
+    info = `${zoznam.length} áut, ktoré filter vyradil – pri každom je dôvod`;
+    html = zoznam.map((a) => karta(a, null, true)).join("") ||
+      `<div class="prazdne"><div class="velke">🔍</div>Žiadne vyradené autá${S.vyradene.length ? " pre tento výber" : " – objavia sa po najbližšej kontrole"}.</div>`;
   } else {
     const zoznam = filtruj(S.tab === "nove" ? nove : S.auta);
     info = S.tab === "nove"
