@@ -81,13 +81,14 @@ main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 .info button { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 0; }
 .mriezka { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 
-.karta { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line);
-  overflow: hidden; display: flex; flex-direction: column; }
+.karta { position: relative; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line);
+  overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s; }
+@media (hover: hover) { .karta:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); } }
 .karta.zmiznute { background: color-mix(in srgb, var(--card) 70%, var(--bg)); }
 .karta.zmiznute .foto img { filter: grayscale(1); opacity: .45; }
 .karta.zmiznute .nazov, .karta.zmiznute .cena b { color: var(--muted); }
 .karta.zmiznute .cena b { text-decoration: line-through; }
-.karta.zmiznute .btn { background: var(--chip); color: var(--muted); }
+.karta.zmiznute .spec { color: var(--muted); }
 .predane { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg);
   border: 3px solid #c62828; color: #c62828; background: rgba(255,255,255,.88); font-weight: 900; font-size: 22px;
   letter-spacing: 3px; padding: 6px 18px; border-radius: 10px; white-space: nowrap; }
@@ -108,21 +109,62 @@ main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 .hviezda svg { width: 24px; height: 24px; }
 .hviezda.on svg path { fill: var(--star); stroke: var(--star); }
 
-.telo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.zdroj { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
-.nazov { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.telo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+.riadok1 { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.riadok1 .kedy { margin-left: auto; white-space: nowrap; }
+.riadok1 .sipka { font-size: 15px; line-height: 1; color: var(--muted); }
+.zdroj { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; }
+.nazov { font-size: 17px; font-weight: 700; line-height: 1.25; text-decoration: none; color: var(--text); }
+.nazov .vybava { font-weight: 500; color: var(--muted); }
+/* celá karta je odkaz na inzerát (hviezdička a poznámka ostávajú klikateľné samostatne) */
+.nazov::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+.nazov:focus-visible { outline: none; } .nazov:focus-visible::after { outline: 2px solid var(--accent); border-radius: var(--radius); }
+/* bodky medzi údajmi; bodka na začiatku nového riadku sa oreže */
+.spec { display: flex; flex-wrap: wrap; row-gap: 2px; margin-left: -13px; clip-path: inset(0 0 0 13px); font-size: 13.5px; color: var(--text); }
+.spec span { white-space: nowrap; position: relative; margin-left: 13px; }
+.spec span::before { content: "·"; position: absolute; left: -9px; color: var(--muted); }
+.kde { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uloz-txt { display: none; font-size: 12.5px; color: var(--star); font-weight: 600; }
 .cena { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .cena b { font-size: 22px; letter-spacing: -.3px; }
 .cena s { color: var(--muted); font-size: 14px; }
 .meta { color: var(--muted); font-size: 14px; }
 .meta .bod { margin: 0 6px; }
 .pridal { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.poznamka { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 10px;
+.poznamka { position: relative; z-index: 3; width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 10px;
   font-size: 14px; resize: none; min-height: 38px; }
 .tlacidla { margin-top: auto; padding-top: 8px; display: flex; gap: 8px; }
 .btn { flex: 1; text-align: center; text-decoration: none; background: var(--accent); color: #fff; font-weight: 700;
   font-size: 15px; border-radius: 11px; padding: 11px 12px; border: 0; cursor: pointer; }
 .btn.sekundarny { background: var(--chip); color: var(--text); flex: 0 0 auto; }
+
+/* ---- zobrazenie „Zoznam“ ---- */
+.mriezka.zoznam { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 10px; }
+.zoznam .karta { flex-direction: row; }
+.zoznam .fotobox { flex: 0 0 36%; max-width: 200px; }
+.zoznam .foto { aspect-ratio: auto; height: 100%; min-height: 122px; }
+.zoznam .telo { padding: 9px 11px 10px; gap: 2px; }
+.zoznam .riadok1 { font-size: 11px; } .zoznam .zdroj { font-size: 10px; }
+.zoznam .riadok1 .kedy { display: none; }
+.zoznam .nazov { font-size: 15px; }
+.zoznam .cena b { font-size: 18px; } .zoznam .cena s { font-size: 12px; } .zoznam .cena .zlava { font-size: 11.5px; padding: 1px 6px; }
+.zoznam .spec { font-size: 12.5px; margin-left: -11px; clip-path: inset(0 0 0 11px); } .zoznam .spec span { margin-left: 11px; } .zoznam .spec span::before { left: -8px; }
+.zoznam .kde { font-size: 12px; }
+.zoznam .hviezda { width: 34px; height: 34px; right: 6px; top: 6px; } .zoznam .hviezda svg { width: 19px; height: 19px; }
+.zoznam .ulozil { display: none; } .zoznam .uloz-txt { display: block; }
+.zoznam .stitky { left: 6px; top: 6px; gap: 4px; } .zoznam .stitok { font-size: 10.5px; padding: 2px 6px; }
+.zoznam .predane { font-size: 12px; letter-spacing: 1px; padding: 3px 8px; border-width: 2px; }
+.zoznam .poznamka { font-size: 13px; padding: 5px 8px; min-height: 30px; margin-top: 4px; }
+.zoznam .foto .bez { font-size: 12px; }
+/* ---- spodok zoznamu, prepínač zobrazenia, kritériá ---- */
+.spodok { text-align: center; padding: 22px 0 4px; }
+.spodok button, .odkaz { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; font-size: 14px; padding: 6px; }
+.chip.ikona { padding: 6px 9px; line-height: 0; }
+.chip.ikona svg { width: 20px; height: 20px; }
+.info .kritBtn { font-size: 13px; font-weight: 600; }
+header.zbalene .filtre { display: none; }
+header.zbalene .top { padding: 6px 0 6px; } header.zbalene .top .sub { display: none; }
+header.zbalene .tabs { margin-bottom: 8px; }
 
 .prazdne { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 60px 20px; }
 .prazdne .velke { font-size: 40px; margin-bottom: 8px; }
@@ -145,10 +187,13 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 
 @media (max-width: 640px) {
   .wrap { padding: 0 12px; }
-  .mriezka { grid-template-columns: 1fr; gap: 12px; }
+  .mriezka, .mriezka.zoznam { grid-template-columns: 1fr; gap: 12px; }
+  .mriezka.zoznam { gap: 8px; }
+  .mriezka:not(.zoznam) .foto { aspect-ratio: 16 / 10; }
   .top h1 { font-size: 20px; }
-  .tab { font-size: 13px; gap: 4px; padding: 8px 7px; }
-  .tab .pocet { padding: 1px 5px; font-size: 11px; }
+  .tabs { gap: 2px; padding: 3px; }
+  .tab { flex: 1 1 auto; font-size: 13px; gap: 3px; padding: 8px 4px; letter-spacing: -.1px; }
+  .tab .pocet { padding: 0 5px; font-size: 10.5px; }
 }
 .overenie{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#fff4d6;color:#6b4e00;font-size:14px;line-height:1.4}
 .overenie button{margin-left:6px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;font:inherit;cursor:pointer}
@@ -190,10 +235,9 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
       <button class="tab" data-tab="nove">Nové <span class="pocet" id="pNove">0</span></button>
       <button class="tab" data-tab="oblubene">★ Obľúbené <span class="pocet" id="pObl">0</span></button>
       <button class="tab" data-tab="sklad">Skladové <span class="pocet" id="pSklad">0</span></button>
-      <button class="tab" data-tab="vyradene">Vyradené <span class="pocet" id="pVyr">0</span></button>
     </div>
     <div class="filtre" id="filtre">
-      <input class="hladat" id="hladat" type="search" placeholder="Hľadať model, motor…" autocomplete="off">
+      <input class="hladat" id="hladat" type="search" placeholder="Hľadať…" autocomplete="off">
       <select class="chip" id="zoradit" aria-label="Zoradiť">
         <option value="najnovsie">Najnovšie</option>
         <option value="najlacnejsie">Najlacnejšie</option>
@@ -201,6 +245,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
         <option value="km">Najmenej km</option>
         <option value="rok">Najnovší ročník</option>
       </select>
+      <button class="chip ikona" id="zobrazenie" type="button" aria-label="Prepnúť zobrazenie"></button>
       <div class="chipy"><span id="skupinyChips" style="display:contents"></span><span class="oddel"></span><span id="strankyChips" style="display:contents"></span></div>
     </div>
   </div>
@@ -209,9 +254,10 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 <main class="wrap">
   <div class="overenie" id="overenie" hidden>📧 Potvrď svoj e-mail – poslali sme ti odkaz (pozri aj Spam). Potom sa sem vráť.
     <button id="overitZnova" type="button">Poslať znova</button></div>
-  <div class="info"><span id="infoText"></span></div>
+  <div class="info"><span id="infoText"></span><button class="kritBtn" id="kritBtn" type="button"></button></div>
   <div class="kriteria" id="kriteria" aria-label="Kritériá hľadania"></div>
   <div class="mriezka" id="mriezka"></div>
+  <div class="spodok" id="spodok"></div>
 </main>
 
 <dialog id="dlg">
@@ -296,7 +342,7 @@ const S = {
   auta: [], vyradene: [], sklad: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupina: "", stranka: "", obl: {}, user: null, fb: null,
 };
-const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka }));
+const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit }));
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
 
 // ======================================================================
@@ -330,6 +376,57 @@ function model(t) {
   return m || "Iné";  // kombi a hatchback sa v inzerátoch označujú nejednotne, preto len model
 }
 const jeNove = (a) => a.prvy_krat >= dnesOd();
+// ---- zjednotenie údajov z názvu inzerátu (každý predajca píše názov inak) ----
+const VYBAVY = [["Laurin & Klement", /laurin/i], ["Top Selection", /\bto(p)?\s*-?selection\b/i], ["Extra Plus", /\bextra\s*plus\b/i],
+  ["Drive 130 Plus", /\bdrive\s*130\s*plus\b/i], ["Drive 130", /\bdrive\s*130\b/i], ["First Edition", /\b(first\s*edition|FE)\b/i],
+  ["Sportline", /\bsport\s*line\b/i], ["R-Line", /\bR-?Line\b/i], ["Selection", /\bselection\b/i], ["Ambition", /\bambit(ion|i)?\b/i],
+  ["Essence", /\bessence\b/i], ["Extra", /\bextra\b/i], ["Style", /\bstyle/i], ["Drive", /\bdrive\b/i], ["Life", /\blife\b/i],
+  ["Trend", /\btrend\b/i], ["Elegance", /\belegance\b/i], ["Executive", /\bexecutive\b/i], ["Comfort", /\bcomfort\b/i],
+  ["Active", /\bactive\b/i], ["Limited", /\blimited\b/i], ["RS", /\bRS\b/]];
+function udaje(a) {
+  const t = (a.title || "").replace(/\s+/g, " ");
+  const znacka = /^\s*(VW|Volkswagen)\b/i.test(t) ? "Volkswagen" : /^\s*Toyota/i.test(t) ? "Toyota" : /^\s*(Š|S)koda/i.test(t) ? "Škoda" : "";
+  const mod = model(t);
+  let kar = "";
+  if (mod === "Octavia" && /\b(combi|kombi|comb?)\b/i.test(t)) kar = "Combi";
+  else if (mod === "Golf" && /\b(variant|var\.)/i.test(t)) kar = "Variant";
+  else if (mod === "Corolla" && /\b(TS|touring|combi)\b/i.test(t)) kar = "TS";
+  // výbava – prvá nájdená v poradí, v akom je v názve
+  let vyb = "", poz = 1e9;
+  for (const [n, re] of VYBAVY) { const m = re.exec(t); if (m && m.index < poz) { poz = m.index; vyb = n; } }
+  // motor
+  const obj = /(?<!\d)([12])\s?[.,]\s?(\d)(?!\d)/.exec(t);
+  const mild = /m-?hev|e-?tec|\be-?tsi|etsi|(\d)\s*DSG e$|7AP eTec/i.test(t);
+  let motor = "";
+  if (obj) {
+    const o = obj[1] + "." + obj[2];
+    motor = znacka === "Toyota" ? o + " Hybrid" : znacka === "Volkswagen" ? o + (mild ? " eTSI" : " TSI") : o + " TSI" + (mild ? " mHEV" : "");
+  }
+  const kwM = /(\d{2,3})(?:[.,]\d+)?\s*\/?\s*kw/i.exec(t);
+  const kw = kwM && +kwM[1] >= 40 ? +kwM[1] : 0;
+  let prev = a.prevodovka || "";
+  if (!prev) {
+    if (/manu|\b\d?\s?MP\b|\bMT\b|\b6G\b|\bM[56]F?\b/i.test(t)) prev = "manuál";
+    else if (/automat|DSG|\bDS7\b|\b\d?AP\b|\bA7F?\b|CVT|\d-?st|gang|\bAT\b/i.test(t) || znacka === "Toyota") prev = "automat";
+  }
+  const awd = /4mot|4x4|4×4|4motion/i.test(t);
+  const nadpis = znacka && mod !== "Iné" ? [znacka, mod, kar].filter(Boolean).join(" ") : t;
+  return { nadpis, vyb, motor, kw, prev, awd };
+}
+// predajca bez právnej formy, PSČ a opakovaní
+function predajca(d) {
+  d = d || "";
+  if (/^Todos/i.test(d)) return "Todos";
+  if (/najbližšieho partnera/i.test(d)) return "u ktoréhokoľvek predajcu";
+  d = d.replace(/,?\s*(spol\.?\s*s\.?\s*r\.?\s*o\.?|s\.\s?r\.\s?o\.?|a\.\s?s\.)/gi, " ").replace(/\b\d{3}\s?\d{2}\b/g, " ")
+    .replace(/\s*,\s*/g, ", ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
+  d = d.replace(/(^|\s)(\S+)(\s+\2)+(?=\s|$)/gi, "$1$2");   // „Košice Košice“
+  const casti = d.split(", ");
+  if (casti.length > 1 && casti.slice(0, -1).join(" ").toLowerCase().includes(casti.at(-1).toLowerCase())) casti.pop();
+  return casti.join(", ").replace(/[A-ZÁ-Ž][A-ZÁ-Ž]{3,}/g, (m) =>
+    /^(IMPA|QALT|HILKA|ARAVER|GALIMEX|BOAT|SECO|CORA|CYDA|DOVE)$/.test(m) ? m : m[0] + m.slice(1).toLowerCase());
+}
+
 
 // ======================================================================
 //  DÁTA
@@ -621,25 +718,28 @@ function karta(a, obl, vyradene = false) {
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
   ].join("");
   const foto = a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
-  const meta = [a.year, a.prevodovka, a.demo ? km(a.km) : (a.katalog ? "" : km(a.km))].filter(Boolean).map(esc).join('<span class="bod">·</span>');
+  const u = udaje(a), sklad = /_sklad$/.test(a.site);
+  const spec = [a.year ? (sklad ? "MR " + a.year : a.year) : "", sklad && !a.demo ? "" : (a.km == null ? "km neuvedené" : km(a.km)),
+    u.motor, u.kw ? u.kw + " kW" : "", u.prev, u.awd ? "4×4" : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
   const zlava = !lacnejsie && a.katalog && a.price && a.katalog > a.price;
-  const pridane = a.prvy_krat ? `pridané ${pred(a.prvy_krat)}` : "";
+  const pridane = a.prvy_krat ? pred(a.prvy_krat) : "";
   return `<article class="karta${zmizlo ? " zmiznute" : ""}">
     <div class="fotobox">
-      <a class="foto" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="bez">Fotka v inzeráte →</span>${foto}
-        <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}</a>
+      <div class="foto"><span class="bez">Bez fotky</span>${foto}
+        <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}</div>
       ${jeObl && !vyradene ? `<span class="ulozil" title="Uložené ${new Date(obl.cas).toLocaleDateString("sk-SK")}">Uložil(a) ${esc(obl.pridal || "")}</span>` : ""}
       ${S.fb && !vyradene && (S.moze || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
     <div class="telo">
-      <div class="zdroj" style="color:${z.farba}">${esc(z.nazov)}</div>
-      <div class="nazov">${esc(a.title)}</div>
+      <div class="riadok1"><span class="zdroj" style="color:${z.farba}">${esc(z.nazov)}</span>${pridane ? `<span class="kedy">${esc(pridane)}</span>` : `<span class="kedy"></span>`}<span class="sipka" aria-hidden="true">↗</span></div>
+      <a class="nazov" href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.title)}">${esc(u.nadpis)}${u.vyb ? ` <span class="vybava">${esc(u.vyb)}</span>` : ""}</a>
       <div class="cena"><b>${eur(a.price)}</b>${lacnejsie ? `<s>${eur(a.cena_povodna)}</s>` : ""}${zlava ? `<s>${eur(a.katalog)}</s><span class="zlava">−${eur(a.katalog - a.price)}</span>` : ""}</div>
-      <div class="meta">${meta}</div>
-      <div class="meta">${esc(a.dealer || "")}${pridane ? `<span class="bod">·</span>${pridane}` : ""}</div>
+      <div class="spec">${spec}</div>
+      <div class="kde">${esc(predajca(a.dealer) || z.nazov)}</div>
+      ${jeObl && !vyradene ? `<div class="uloz-txt">★ ${esc(obl.pridal || "")}</div>` : ""}
+      ${zmizlo ? `<div class="kde">Pôvodný inzerát už nemusí fungovať</div>` : ""}
       ${jeObl ? `${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
           : (obl.poznamka ? `<div class="pridal">📝 ${esc(obl.poznamka)}</div>` : "")}` : ""}
-      <div class="tlacidla"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener">${zmizlo ? "Pôvodný inzerát (už nemusí fungovať)" : "Otvoriť inzerát"}</a></div>
     </div>
   </article>`;
 }
@@ -682,8 +782,12 @@ const KRIT_SKLAD = [["znacka", "Octavia Combi · Karoq"], ["znacka", "Golf · Go
 function kriteria() {
   const k = S.tab === "sklad" ? KRIT_SKLAD : S.tab === "oblubene" ? null : KRIT_JAZDENE;
   const el = $("kriteria");
-  el.hidden = !k;
-  el.innerHTML = k ? k.map(([c, t]) => `<span${c ? ` class="${c}"` : ""}>${esc(t)}</span>`).join("") : "";
+  el.hidden = !k || !S.krit;
+  el.innerHTML = k ? k.map(([c, t]) => `<span${c ? ` class="${c}"` : ""}>${esc(t)}</span>`).join("")
+    + (S.tab !== "sklad" && S.tab !== "vyradene" && S.vyradene.length ? `<button class="odkaz" type="button" data-vyradene="1">Vyradené inzeráty (${S.vyradene.length}) →</button>` : "") : "";
+  const b = $("kritBtn");
+  b.hidden = !k;
+  b.textContent = S.krit ? "Skryť kritériá ▴" : "Kritériá hľadania ▾";
 }
 
 function vykresli() {
@@ -697,7 +801,6 @@ function vykresli() {
   $("pVsetky").textContent = S.auta.length;
   $("pNove").textContent = nove.length; $("pNove").classList.toggle("nove", nove.length > 0);
   $("pObl").textContent = obl.length;
-  $("pVyr").textContent = S.vyradene.length;
   $("pSklad").textContent = S.sklad.length;
   $("aktualizacia").textContent = S.aktualizovane ? `Aktualizované ${pred(S.aktualizovane)}` : "";
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
@@ -735,13 +838,42 @@ function vykresli() {
   }
   $("infoText").textContent = info;
   kriteria();
+  $("mriezka").classList.toggle("zoznam", S.zobrazenie === "zoznam");
+  $("zobrazenie").innerHTML = S.zobrazenie === "zoznam" ? IKONA_MRIEZKA : IKONA_ZOZNAM;
+  $("zobrazenie").setAttribute("aria-label", S.zobrazenie === "zoznam" ? "Zobraziť ako mriežku" : "Zobraziť ako zoznam");
+  $("spodok").innerHTML = S.tab === "vyradene"
+    ? `<button type="button" data-spat="1">← Späť na všetky autá</button>`
+    : (S.tab === "vsetky" || S.tab === "nove") && S.vyradene.length
+      ? `<button type="button" data-vyradene="1">Vyradené inzeráty (${S.vyradene.length}) – čo Strážca odfiltroval →</button>` : "";
   $("mriezka").innerHTML = html;
   const lp = $("loginVPrazdnom"); if (lp) lp.onclick = otvorLogin;
 }
 
+const IKONA_ZOZNAM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M12 6h9M12 9h6M12 16h9M12 19h6"/></svg>`;
+const IKONA_MRIEZKA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>`;
+
 // ======================================================================
 //  UDALOSTI
 // ======================================================================
+if (!S.zobrazenie) S.zobrazenie = innerWidth < 640 ? "zoznam" : "mriezka";
+$("zobrazenie").onclick = () => { S.zobrazenie = S.zobrazenie === "zoznam" ? "mriezka" : "zoznam"; ulozVolby(); vykresli(); };
+$("kritBtn").onclick = () => { S.krit = !S.krit; ulozVolby(); vykresli(); };
+const prepniTab = (t) => { if (t !== S.tab) { S.skupina = ""; S.stranka = ""; ulozVolby(); } S.tab = t; vykresli(); scrollTo({ top: 0 }); };
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-vyradene]")) prepniTab("vyradene");
+  else if (e.target.closest("[data-spat]")) prepniTab("vsetky");
+});
+// pri posúvaní nadol schovať vyhľadávanie a chipy, pri posune nahor ich vrátiť
+{
+  let poslY = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY, h = document.querySelector("header");
+    if (document.activeElement === $("hladat")) { poslY = y; return; }
+    if (y > 200 && y > poslY + 10) h.classList.add("zbalene");
+    else if (y < poslY - 40 || y < 120) h.classList.remove("zbalene");
+    if (y > poslY || y < poslY - 40) poslY = y;
+  }, { passive: true });
+}
 document.querySelector(".tabs").onclick = (e) => {
   const t = e.target.closest(".tab"); if (!t) return;
   if (t.dataset.tab !== S.tab) { S.skupina = ""; S.stranka = ""; ulozVolby(); }
