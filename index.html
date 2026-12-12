@@ -600,8 +600,9 @@ $("zoradit").onchange = (e) => { S.zoradit = e.target.value; ulozVolby(); vykres
 $("mriezka").onclick = (e) => {
   const h = e.target.closest(".hviezda"); if (!h) return;
   e.preventDefault();
-  const k = h.dataset.k, a = S.auta.find((x) => x.k === k) || Object.values(S.obl).map((o) => o.auto).find((x) => x.k === k);
-  if (a) prepniOblubene(S.auta.find((x) => x.k === k) || { ...a, prvy_krat: Date.parse(a.prvy_krat) || Date.now() });
+  const k = h.dataset.k, aktualne = S.auta.concat(S.sklad).find((x) => x.k === k);
+  const a = aktualne || Object.values(S.obl).map((o) => o.auto).find((x) => x.k === k);
+  if (a) prepniOblubene(aktualne || { ...a, prvy_krat: Date.parse(a.prvy_krat) || Date.now() });
 };
 $("mriezka").addEventListener("change", (e) => { if (e.target.classList.contains("poznamka")) ulozPoznamku(e.target.dataset.k, e.target.value.trim()); });
 $("mriezka").addEventListener("input", (e) => { if (e.target.classList.contains("poznamka")) { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; } });
