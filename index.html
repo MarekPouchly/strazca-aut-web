@@ -257,8 +257,8 @@ try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } cat
 // ======================================================================
 //  POMOCNÉ
 // ======================================================================
-const eur = (n) => n ? n.toLocaleString("sk-SK").replace(/ /g, " ") + " €" : "cena neuvedená";
-const km = (n) => n == null ? "" : n.toLocaleString("sk-SK").replace(/ /g, " ") + " km";
+const eur = (n) => n ? n.toLocaleString("sk-SK").replace(/[\u00a0\u202f ]/g, "\u00a0") + " €" : "cena neuvedená";
+const km = (n) => n == null ? "" : n.toLocaleString("sk-SK").replace(/[\u00a0\u202f ]/g, "\u00a0") + " km";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const kluc = (k) => k.replace(/[.#$\[\]\/:]/g, "_").slice(0, 700);
 function pred(ts) {
