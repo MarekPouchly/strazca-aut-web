@@ -746,6 +746,14 @@ $("ucetZavriet").onclick = () => $("dlgUcet").close();
 // ======================================================================
 const HVIEZDA = `<svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="none" stroke="#4a5560" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 
+// fotky od predajcov majú 130–260 kB; cez wsrv.nl ich dostaneme zmenšené na veľkosť karty (~15–25 kB, WebP)
+const zmensena = (u, w) => `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=${w}&output=webp&q=80&we`;
+// keď zmenšovacia služba nefunguje, ukázať pôvodnú fotku; keď ani tá, nechať „Bez fotky“
+window.nahradnaFotka = (img) => {
+  if (img.dataset.o) { const o = img.dataset.o; img.dataset.o = ""; img.removeAttribute("srcset"); img.src = o; }
+  else img.remove();
+};
+
 function karta(a, obl, vyradene = false) {
   const z = ZDROJE[a.site] || { nazov: a.site, farba: "#666" };
   const k = kluc(a.k), jeObl = !!obl, zmizlo = !!(obl && obl.zmizlo);
@@ -757,7 +765,9 @@ function karta(a, obl, vyradene = false) {
     !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(a.cena_povodna - a.price)}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
   ].join("");
-  const foto = a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+  const foto = a.img ? `<img src="${esc(zmensena(a.img, 600))}" srcset="${esc(zmensena(a.img, 300))} 300w, ${esc(zmensena(a.img, 600))} 600w, ${esc(zmensena(a.img, 900))} 900w"
+    sizes="${S.zobrazenie === "zoznam" ? "(max-width: 640px) 36vw, 200px" : "(max-width: 640px) 100vw, 380px"}" data-o="${esc(a.img)}"
+    alt="" loading="lazy" referrerpolicy="no-referrer" onerror="nahradnaFotka(this)">` : "";
   const u = udaje(a), sklad = /_sklad$/.test(a.site);
   const spec = [a.year ? (sklad ? "MR " + a.year : a.year) : "", sklad && !a.demo ? "" : (a.km == null ? "km neuvedené" : km(a.km)),
     u.motor, u.kw ? u.kw + " kW" : "", u.prev, u.awd ? "4×4" : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
