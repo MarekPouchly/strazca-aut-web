@@ -71,6 +71,13 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 .info { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted);
   font-size: 14px; margin: 2px 2px 12px; }
+.kriteria { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 2px 14px; }
+.kriteria span { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line);
+  color: var(--muted); white-space: nowrap; }
+.kriteria span.znacka { color: var(--text, inherit); font-weight: 600; }
+.kriteria span.bez { border-style: dashed; }
+.kriteria span.bez::before { content: "bez "; }
+.kriteria[hidden] { display: none; }
 .info button { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 0; }
 .mriezka { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 
@@ -203,6 +210,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
   <div class="overenie" id="overenie" hidden>📧 Potvrď svoj e-mail – poslali sme ti odkaz (pozri aj Spam). Potom sa sem vráť.
     <button id="overitZnova" type="button">Poslať znova</button></div>
   <div class="info"><span id="infoText"></span></div>
+  <div class="kriteria" id="kriteria" aria-label="Kritériá hľadania"></div>
   <div class="mriezka" id="mriezka"></div>
 </main>
 
@@ -583,6 +591,18 @@ function chipy() {
   document.querySelector(".chipy .oddel").hidden = true;
 }
 
+// kritériá, podľa ktorých Strážca vyberá autá (musia sedieť so strazca.py / sklad.py)
+const KRIT_JAZDENE = [["znacka", "Škoda · VW"], ["", "benzín / mild-hybrid"], ["", "od r. 2015"], ["", "do 70 000 km"],
+  ["", "do 30 000 €"], ["bez", "1.0 · Fabia · Scala · Kamiq · Polo · T-Cross"], ["znacka", "Corolla TS hybrid Style · od r. 2023"]];
+const KRIT_SKLAD = [["znacka", "Octavia Combi · Karoq"], ["znacka", "Golf · Golf Variant · T-Roc · Tiguan"], ["", "110 kW benzín"],
+  ["", "nové aj predvádzacie"]];
+function kriteria() {
+  const k = S.tab === "sklad" ? KRIT_SKLAD : S.tab === "oblubene" ? null : KRIT_JAZDENE;
+  const el = $("kriteria");
+  el.hidden = !k;
+  el.innerHTML = k ? k.map(([c, t]) => `<span${c ? ` class="${c}"` : ""}>${esc(t)}</span>`).join("") : "";
+}
+
 function vykresli() {
   const vAktualnych = new Map(S.auta.concat(S.sklad).map((a) => [kluc(a.k), a]));
   // obľúbené: aktuálne údaje, ak je auto stále v ponuke; inak posledný uložený stav
@@ -614,7 +634,7 @@ function vykresli() {
     }
   } else if (S.tab === "sklad") {
     const zoznam = filtruj(S.sklad);
-    info = `${zoznam.length} nových skladových áut · Octavia Combi, Karoq, Golf, Golf Variant, T-Roc, Tiguan · 110 kW benzín`;
+    info = `${zoznam.length} skladových áut`;
     html = zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("") ||
       `<div class="prazdne"><div class="velke">🔍</div>${S.sklad.length ? "Filtru nevyhovuje žiadne auto." : "Skladové autá sa objavia po najbližšej kontrole."}</div>`;
   } else if (S.tab === "vyradene") {
@@ -631,6 +651,7 @@ function vykresli() {
       `<div class="prazdne"><div class="velke">${S.tab === "nove" ? "✓" : "🔍"}</div>${S.tab === "nove" ? "Dnes zatiaľ nepribudlo žiadne nové auto." : "Filtru nevyhovuje žiadne auto."}</div>`;
   }
   $("infoText").textContent = info;
+  kriteria();
   $("mriezka").innerHTML = html;
   const lp = $("loginVPrazdnom"); if (lp) lp.onclick = otvorLogin;
 }
