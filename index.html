@@ -111,14 +111,21 @@ main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
 .stitok.novy { background: var(--accent); }
 .stitok.lacnejsie { background: var(--good); }
 .stitok.prec { background: var(--danger); }
-/* vyhrievané čelné sklo – vľavo dole na fotke */
-.sklo { position: absolute; z-index: 2; left: 10px; bottom: 10px; font-size: 12px; font-weight: 700; border-radius: 999px;
-  padding: 4px 9px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; }
+/* výbava z inzerátu (vyhrievané čelné sklo, ťažné) – vľavo dole na fotke */
+.vyb-stitky { position: absolute; z-index: 2; left: 10px; bottom: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.sklo, .tazne { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 9px; white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.tazne { background: #f5b800; color: #1d1a10; }
+.vyb-stitky .k { display: none; }
+.ik { width: 1.05em; height: 1.05em; vertical-align: -0.16em; }
 .sklo.ano { background: #1d6fe0; color: #fff; }
 .sklo.nie { background: rgba(0,0,0,.55); color: rgba(255,255,255,.82); }
 .sklo.nie s { text-decoration-thickness: 1.5px; }
 .sklo.nevie { background: rgba(0,0,0,.42); color: rgba(255,255,255,.75); font-weight: 600; }
-.zoznam .sklo { left: 6px; bottom: 6px; font-size: 10.5px; padding: 2px 6px; }
+.zoznam .vyb-stitky { left: 6px; bottom: 6px; right: 6px; gap: 3px; }
+.zoznam .sklo, .zoznam .tazne { font-size: 10.5px; padding: 2px 6px; }
+.zoznam .vyb-stitky .d { display: none; } .zoznam .vyb-stitky .k { display: inline; }
+.chip.taznechip.aktivny { background: #f5b800; border-color: #f5b800; color: #1d1a10; }
 .chip.sklochip.aktivny { background: #1d6fe0; border-color: #1d6fe0; color: #fff; }
 .hviezda { position: absolute; z-index: 3; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0;
   background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
@@ -360,7 +367,7 @@ const S = {
   auta: [], vyradene: [], sklad: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupina: "", stranka: "", obl: {}, user: null, fb: null,
 };
-const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo }));
+const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne }));
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
 
 // ======================================================================
@@ -763,9 +770,17 @@ window.nahradnaFotka = (img) => {
   else img.remove();
 };
 
-// vyhrievané čelné sklo podľa výbavy v inzeráte: ano / nie / ? (výbava neuvedená) / null (ešte nezistené)
-const skloStitok = (v) => v === "ano" ? `<span class="sklo ano" title="Predajca uvádza vyhrievané čelné sklo">❄ Vyhr. čelné sklo</span>`
-  : "";   // keď to predajca neuvádza, nič nezobrazovať
+// výbava podľa inzerátu: ukazuje sa len to, čo predajca uvádza („ano“); keď neuvádza, nič
+// ikona ťažnej gule – preberá farbu textu (emoji háčika by na žltom štítku zaniklo)
+const IKONA_TAZNE = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="4.5" r="2.9" fill="currentColor"/><path d="M5.5 7.4v3.1a2 2 0 0 0 2 2h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const VYBAVA = [
+  { k: "sklo", trieda: "sklo ano", text: "❄ <span class=d>Vyhr. čelné sklo</span><span class=k>Vyhr. sklo</span>", chip: "❄ s vyhr. sklom", tip: "vyhrievané čelné sklo" },
+  { k: "tazne", trieda: "tazne", text: IKONA_TAZNE + " Ťažné", chip: IKONA_TAZNE + " s ťažným", tip: "ťažné zariadenie" },
+];
+const vybStitky = (a) => {
+  const s = VYBAVA.filter((v) => a[v.k] === "ano").map((v) => `<span class="${v.trieda}" title="Predajca uvádza ${v.tip}">${v.text}</span>`).join("");
+  return s ? `<span class="vyb-stitky">${s}</span>` : "";
+};
 
 function karta(a, obl, vyradene = false) {
   const z = ZDROJE[a.site] || { nazov: a.site, farba: "#666" };
@@ -789,7 +804,7 @@ function karta(a, obl, vyradene = false) {
   return `<article class="karta${zmizlo ? " zmiznute" : ""}">
     <div class="fotobox">
       <div class="foto"><span class="bez">Bez fotky</span>${foto}
-        <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}${vyradene ? "" : skloStitok(a.sklo)}</div>
+        <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}${vyradene ? "" : vybStitky(a)}</div>
       ${jeObl && !vyradene ? `<span class="ulozil" title="Uložené ${new Date(obl.cas).toLocaleDateString("sk-SK")}">Uložil(a) ${esc(obl.pridal || "")}</span>` : ""}
       ${S.fb && !vyradene && (S.moze || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
@@ -810,7 +825,7 @@ function karta(a, obl, vyradene = false) {
 function filtruj(zoznam, ajFiltre = true) {
   const q = S.hladat.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   let r = zoznam.filter((a) =>
-    (!ajFiltre || ((!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) && (!S.lenSklo || S.tab === "vyradene" || a.sklo === "ano"))) &&
+    (!ajFiltre || ((!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) && (S.tab === "vyradene" || ((!S.lenSklo || a.sklo === "ano") && (!S.lenTazne || a.tazne === "ano"))))) &&
     (!q || (a.title + " " + (a.dealer || "")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
   const zor = {
     najnovsie: (a, b) => (b.prvy_krat || 0) - (a.prvy_krat || 0),
@@ -830,10 +845,15 @@ function chipy() {
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
   if (S.skupina && !pocty[S.skupina] && zdroj.length) S.skupina = "";
   S.stranka = "";
-  const vsetko = `<button class="chip${!S.skupina && !S.lenSklo ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
-  const sSklom = S.tab === "vyradene" ? 0 : zdroj.filter((a) => a.sklo === "ano" && (!S.skupina || a.skupina === S.skupina)).length;
-  if (!sSklom && S.tab !== "vyradene") S.lenSklo = S.lenSklo && zdroj.some((a) => a.sklo === "ano");
-  const skloChip = sSklom || S.lenSklo ? ` <button class="chip sklochip${S.lenSklo ? " aktivny" : ""}" data-sklo="1" title="Len autá, pri ktorých predajca uvádza vyhrievané čelné sklo">❄ s vyhr. sklom <span class="cpocet">${sSklom}</span></button>` : "";
+  const vsetko = `<button class="chip${!S.skupina && !S.lenSklo && !S.lenTazne ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
+  // chipy výbavy – počet zohľadňuje zvolený model aj druhý chip výbavy
+  const zap = { sklo: "lenSklo", tazne: "lenTazne" };
+  const skloChip = S.tab === "vyradene" ? "" : VYBAVA.map((v) => {
+    const n = zdroj.filter((a) => a[v.k] === "ano" && (!S.skupina || a.skupina === S.skupina)
+      && VYBAVA.every((w) => w.k === v.k || !S[zap[w.k]] || a[w.k] === "ano")).length;
+    if (!n && !S[zap[v.k]]) return "";
+    return ` <button class="chip ${v.k}chip${S[zap[v.k]] ? " aktivny" : ""}" data-vyb="${v.k}" title="Len autá, pri ktorých predajca uvádza ${v.tip}">${v.chip} <span class="cpocet">${n}</span></button>`;
+  }).join("");
   $("skupinyChips").innerHTML = vsetko + skloChip + (skupiny.length > 1 ? " " + skupiny
     .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)} <span class="cpocet">${pocty[v]}</span></button>`).join(" ") : "");
   $("strankyChips").innerHTML = "";
@@ -957,9 +977,10 @@ document.querySelector(".tabs").onclick = (e) => {
   S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 });
 };
 $("filtre").onclick = (e) => {
-  const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-sklo]"); if (!c) return;
-  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; S.lenSklo = false; }
-  else if ("sklo" in c.dataset) S.lenSklo = !S.lenSklo;
+  const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-vyb]"); if (!c) return;
+  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; S.lenSklo = false; S.lenTazne = false; }
+  else if (c.dataset.vyb === "sklo") S.lenSklo = !S.lenSklo;
+  else if (c.dataset.vyb === "tazne") S.lenTazne = !S.lenTazne;
   else if ("skupina" in c.dataset) S.skupina = S.skupina === c.dataset.skupina ? "" : c.dataset.skupina;
   else S.stranka = S.stranka === c.dataset.stranka ? "" : c.dataset.stranka;
   ulozVolby(); vykresli();
