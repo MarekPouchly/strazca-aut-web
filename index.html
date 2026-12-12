@@ -150,6 +150,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 .btn.sedy{background:#5b6672}
 .ulozil{position:absolute;z-index:3;right:62px;top:18px;max-width:calc(100% - 80px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-size:13px;font-weight:700;color:#14181d;background:rgba(255,255,255,.94);border-radius:999px;padding:6px 11px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.cena .zlava{font-size:13px;font-weight:700;color:var(--good);background:var(--good-soft);border-radius:999px;padding:2px 8px}
 </style>
 </head>
 <body>
@@ -166,6 +167,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
       <button class="tab aktivny" data-tab="vsetky">Všetky <span class="pocet" id="pVsetky">0</span></button>
       <button class="tab" data-tab="nove">Nové <span class="pocet" id="pNove">0</span></button>
       <button class="tab" data-tab="oblubene">★ Obľúbené <span class="pocet" id="pObl">0</span></button>
+      <button class="tab" data-tab="sklad">Skladové <span class="pocet" id="pSklad">0</span></button>
       <button class="tab" data-tab="vyradene">Vyradené <span class="pocet" id="pVyr">0</span></button>
     </div>
     <div class="filtre" id="filtre">
@@ -244,6 +246,8 @@ const ZDROJE = {
   impa:       { nazov: "IMPA",           farba: "#d6001c" },
   todos:      { nazov: "Todos",          farba: "#c8102e" },
   toyota:     { nazov: "Toyota jazdené", farba: "#eb0a1e" },
+  skoda_sklad:{ nazov: "Škoda – sklad",  farba: "#2e8b57" },
+  vw_sklad:   { nazov: "VW – sklad",     farba: "#3b6fd8" },
 };
 
 // ======================================================================
@@ -251,7 +255,7 @@ const ZDROJE = {
 // ======================================================================
 const $ = (id) => document.getElementById(id);
 const S = {
-  auta: [], vyradene: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
+  auta: [], vyradene: [], sklad: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupina: "", stranka: "", obl: {}, user: null, fb: null,
 };
 const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka }));
@@ -287,6 +291,7 @@ async function nacitajAuta() {
   const d = await r.json();
   S.auta = d.auta.map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) }));
   S.vyradene = (d.vyradene || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
+  S.sklad = (d.sklad || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.aktualizovane = Date.parse(d.aktualizovane);
 }
 
@@ -472,9 +477,11 @@ function karta(a, obl, vyradene = false) {
     zmizlo ? `<span class="stitok prec">Už nie je v ponuke</span>` : "",
     !zmizlo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
     !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(a.cena_povodna - a.price)}</span>` : "",
+    !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
   ].join("");
   const foto = a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
-  const meta = [a.year, km(a.km)].filter(Boolean).map(esc).join('<span class="bod">·</span>');
+  const meta = [a.year, a.prevodovka, a.demo ? km(a.km) : (a.katalog ? "" : km(a.km))].filter(Boolean).map(esc).join('<span class="bod">·</span>');
+  const zlava = !lacnejsie && a.katalog && a.price && a.katalog > a.price;
   const pridane = a.prvy_krat ? `pridané ${pred(a.prvy_krat)}` : "";
   return `<article class="karta${zmizlo ? " zmiznute" : ""}">
     <div class="fotobox">
@@ -486,7 +493,7 @@ function karta(a, obl, vyradene = false) {
     <div class="telo">
       <div class="zdroj" style="color:${z.farba}">${esc(z.nazov)}</div>
       <div class="nazov">${esc(a.title)}</div>
-      <div class="cena"><b>${eur(a.price)}</b>${lacnejsie ? `<s>${eur(a.cena_povodna)}</s>` : ""}</div>
+      <div class="cena"><b>${eur(a.price)}</b>${lacnejsie ? `<s>${eur(a.cena_povodna)}</s>` : ""}${zlava ? `<s>${eur(a.katalog)}</s><span class="zlava">−${eur(a.katalog - a.price)}</span>` : ""}</div>
       <div class="meta">${meta}</div>
       <div class="meta">${esc(a.dealer || "")}${pridane ? `<span class="bod">·</span>${pridane}` : ""}</div>
       ${jeObl ? `${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
@@ -512,17 +519,18 @@ function filtruj(zoznam, ajFiltre = true) {
 }
 
 function chipy() {
-  const skupiny = [...new Set(S.auta.map((a) => a.skupina))];
+  const zdroj = S.tab === "sklad" ? S.sklad : S.auta.concat(S.tab === "vyradene" ? S.vyradene : []);
+  const skupiny = [...new Set(zdroj.map((a) => a.skupina).filter(Boolean))];
   const vsetko = `<button class="chip${!S.skupina && !S.stranka ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
   $("skupinyChips").innerHTML = vsetko + (skupiny.length > 1 ? " " + skupiny
     .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)}</button>`).join(" ") : "");
-  const stranky = Object.keys(ZDROJE).filter((s) => S.auta.some((a) => a.site === s) || S.vyradene.some((a) => a.site === s));
+  const stranky = Object.keys(ZDROJE).filter((s) => zdroj.some((a) => a.site === s));
   $("strankyChips").innerHTML = stranky.map((s) =>
     `<button class="chip${S.stranka === s ? " aktivny" : ""}" data-stranka="${s}">${esc(ZDROJE[s].nazov)}</button>`).join(" ");
 }
 
 function vykresli() {
-  const vAktualnych = new Map(S.auta.map((a) => [kluc(a.k), a]));
+  const vAktualnych = new Map(S.auta.concat(S.sklad).map((a) => [kluc(a.k), a]));
   // obľúbené: aktuálne údaje, ak je auto stále v ponuke; inak posledný uložený stav
   const obl = Object.entries(S.obl).map(([k, o]) => {
     const a = vAktualnych.get(k);
@@ -533,6 +541,7 @@ function vykresli() {
   $("pNove").textContent = nove.length; $("pNove").classList.toggle("nove", nove.length > 0);
   $("pObl").textContent = obl.length;
   $("pVyr").textContent = S.vyradene.length;
+  $("pSklad").textContent = S.sklad.length;
   $("aktualizacia").textContent = S.aktualizovane ? `Aktualizované ${pred(S.aktualizovane)}` : "";
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
   chipy();
@@ -547,6 +556,11 @@ function vykresli() {
       html = zobraz.map(({ a, o }) => karta(a, o)).join("") ||
         `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.${S.moze ? "<br>Ťuknite na hviezdičku pri aute." : ""}</div>`;
     }
+  } else if (S.tab === "sklad") {
+    const zoznam = filtruj(S.sklad);
+    info = `${zoznam.length} nových skladových áut · Octavia Combi, Karoq, Golf, Golf Variant, T-Roc, Tiguan · 110 kW benzín`;
+    html = zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("") ||
+      `<div class="prazdne"><div class="velke">🔍</div>${S.sklad.length ? "Filtru nevyhovuje žiadne auto." : "Skladové autá sa objavia po najbližšej kontrole."}</div>`;
   } else if (S.tab === "vyradene") {
     const zoznam = filtruj(S.vyradene);
     info = `${zoznam.length} áut, ktoré filter vyradil – pri každom je dôvod`;
@@ -568,7 +582,11 @@ function vykresli() {
 // ======================================================================
 //  UDALOSTI
 // ======================================================================
-document.querySelector(".tabs").onclick = (e) => { const t = e.target.closest(".tab"); if (t) { S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 }); } };
+document.querySelector(".tabs").onclick = (e) => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  if ((t.dataset.tab === "sklad") !== (S.tab === "sklad")) { S.skupina = ""; S.stranka = ""; ulozVolby(); }
+  S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 });
+};
 $("filtre").onclick = (e) => {
   const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka]"); if (!c) return;
   if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; }
