@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Strážca áut</title>
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Autá">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="icon" href="ikona-192.png">
+<style>
+:root {
+  --bg: #f4f6f8; --card: #fff; --text: #14181d; --muted: #66717d; --line: #e3e7eb;
+  --accent: #1a5fb4; --accent-soft: #e8f0fb; --good: #13803d; --good-soft: #e6f5ec;
+  --star: #f5a623; --danger: #b3261e; --chip: #eaedf0;
+  --radius: 16px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --card: #1b1f24; --text: #eef1f4; --muted: #9aa5b1; --line: #2b3138;
+    --accent: #6ea8ff; --accent-soft: #1d2a3d; --good: #4cc27a; --good-soft: #17301f;
+    --chip: #262c33; --shadow: none;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+
+/* ---------- hlavička ---------- */
+header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(180%) blur(14px); -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid var(--line); padding: env(safe-area-inset-top) 0 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.top { display: flex; align-items: center; gap: 12px; padding: 12px 0 8px; }
+.top h1 { font-size: 22px; margin: 0; letter-spacing: -.3px; }
+.top .sub { font-size: 13px; color: var(--muted); }
+.top .grow { flex: 1; min-width: 0; }
+.ucet { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px;
+  font-size: 14px; cursor: pointer; white-space: nowrap; }
+
+.tabs { display: flex; gap: 4px; background: var(--chip); border-radius: 12px; padding: 4px; margin-bottom: 10px; }
+.tab { flex: 1; white-space: nowrap; border: 0; background: transparent; border-radius: 9px; padding: 9px 6px; font-weight: 600;
+  font-size: 15px; color: var(--muted); cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; }
+.tab.aktivny { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.tab .pocet { font-size: 12px; font-weight: 700; background: var(--line); color: var(--muted);
+  border-radius: 999px; padding: 1px 7px; }
+.tab.aktivny .pocet { background: var(--accent-soft); color: var(--accent); }
+.tab .pocet.nove { background: var(--accent); color: #fff; }
+
+.filtre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-bottom: 12px; }
+.chipy { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1 1 100%; padding-bottom: 2px; }
+.chipy::-webkit-scrollbar { display: none; }
+.chipy .oddel { flex: 0 0 1px; background: var(--line); margin: 4px 2px; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 13px;
+  font-size: 14px; white-space: nowrap; cursor: pointer; }
+.chip.aktivny { background: var(--text); color: var(--bg); border-color: var(--text); }
+.hladat { flex: 1 0 150px; min-width: 150px; border: 1px solid var(--line); background: var(--card);
+  border-radius: 999px; padding: 7px 14px; font-size: 14px; outline: none; }
+.hladat:focus { border-color: var(--accent); }
+select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+/* ---------- zoznam ---------- */
+main { padding: 14px 0 calc(40px + env(safe-area-inset-bottom)); }
+.info { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted);
+  font-size: 14px; margin: 2px 2px 12px; }
+.info button { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 0; }
+.mriezka { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+.karta { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line);
+  overflow: hidden; display: flex; flex-direction: column; }
+.karta.zmiznute { opacity: .72; }
+.fotobox { position: relative; }
+.foto { position: relative; aspect-ratio: 4 / 3; background: var(--chip); display: block; }
+.foto img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto .bez { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+.stitky { position: absolute; z-index: 2; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.stitok { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 9px; background: rgba(0,0,0,.62); color: #fff;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.stitok.novy { background: var(--accent); }
+.stitok.lacnejsie { background: var(--good); }
+.stitok.prec { background: var(--danger); }
+.hviezda { position: absolute; z-index: 3; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0;
+  background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  transition: transform .12s; }
+.hviezda:active { transform: scale(.9); }
+.hviezda svg { width: 24px; height: 24px; }
+.hviezda.on svg path { fill: var(--star); stroke: var(--star); }
+
+.telo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.zdroj { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
+.nazov { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.cena { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cena b { font-size: 22px; letter-spacing: -.3px; }
+.cena s { color: var(--muted); font-size: 14px; }
+.meta { color: var(--muted); font-size: 14px; }
+.meta .bod { margin: 0 6px; }
+.pridal { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.poznamka { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 10px;
+  font-size: 14px; resize: none; min-height: 38px; }
+.tlacidla { margin-top: auto; padding-top: 8px; display: flex; gap: 8px; }
+.btn { flex: 1; text-align: center; text-decoration: none; background: var(--accent); color: #fff; font-weight: 700;
+  font-size: 15px; border-radius: 11px; padding: 11px 12px; border: 0; cursor: pointer; }
+.btn.sekundarny { background: var(--chip); color: var(--text); flex: 0 0 auto; }
+
+.prazdne { text-align: center; color: var(--muted); padding: 60px 20px; }
+.prazdne .velke { font-size: 40px; margin-bottom: 8px; }
+
+/* ---------- prihlásenie ---------- */
+dialog { border: 0; border-radius: 20px; padding: 0; width: min(420px, calc(100% - 32px)); background: var(--card); color: var(--text);
+  box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
+.dlg { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h2 { margin: 0; font-size: 20px; }
+.dlg p { margin: 0; color: var(--muted); font-size: 14px; }
+.dlg input { border: 1px solid var(--line); background: var(--bg); border-radius: 11px; padding: 12px; font-size: 16px; width: 100%; }
+.dlg .chyba { color: var(--danger); font-size: 14px; min-height: 1em; }
+.dlg .prepni { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 4px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+  background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: .2s; z-index: 50; white-space: nowrap; }
+.toast.vidno { opacity: 1; transform: translateX(-50%); }
+
+@media (max-width: 640px) {
+  .wrap { padding: 0 12px; }
+  .mriezka { grid-template-columns: 1fr; gap: 12px; }
+  .top h1 { font-size: 20px; }
+  .tab { font-size: 14px; gap: 5px; padding: 9px 4px; }
+}
+.overenie{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#fff4d6;color:#6b4e00;font-size:14px;line-height:1.4}
+.overenie button{margin-left:6px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;font:inherit;cursor:pointer}
+@media (prefers-color-scheme:dark){.overenie{background:#3a2f12;color:#ffd98a}}
+[hidden]{display:none!important}
+.podnadpis{font-size:15px;margin:14px 0 4px}
+.mensie{font-size:13px;color:var(--muted);margin:0 0 8px}
+.pristupy{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.pristupy li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--chip,#eef1f4);font-size:14px;word-break:break-all}
+.pristupy li button{border:0;background:none;color:#c0392b;font-weight:600;cursor:pointer;font:inherit;flex:none}
+.pridaj{display:flex;gap:8px;margin-bottom:14px}.pridaj input{flex:1;min-width:0}
+.btn.maly{width:auto;padding:0 16px;margin:0}
+.btn.sedy{background:#5b6672}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="grow">
+        <h1>🚗 Strážca áut</h1>
+        <div class="sub" id="aktualizacia">Načítavam…</div>
+      </div>
+      <button class="ucet" id="ucetBtn">Prihlásiť</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab aktivny" data-tab="vsetky">Všetky <span class="pocet" id="pVsetky">0</span></button>
+      <button class="tab" data-tab="nove">Nové <span class="pocet" id="pNove">0</span></button>
+      <button class="tab" data-tab="oblubene">★ Obľúbené <span class="pocet" id="pObl">0</span></button>
+    </div>
+    <div class="filtre" id="filtre">
+      <input class="hladat" id="hladat" type="search" placeholder="Hľadať model, motor…" autocomplete="off">
+      <select class="chip" id="zoradit" aria-label="Zoradiť">
+        <option value="najnovsie">Najnovšie</option>
+        <option value="najlacnejsie">Najlacnejšie</option>
+        <option value="najdrahsie">Najdrahšie</option>
+        <option value="km">Najmenej km</option>
+        <option value="rok">Najnovší ročník</option>
+      </select>
+      <div class="chipy"><span id="skupinyChips" style="display:contents"></span><span class="oddel"></span><span id="strankyChips" style="display:contents"></span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="overenie" id="overenie" hidden>📧 Potvrď svoj e-mail – poslali sme ti odkaz (pozri aj Spam). Potom sa sem vráť.
+    <button id="overitZnova" type="button">Poslať znova</button></div>
+  <div class="info"><span id="infoText"></span><button id="videneBtn" hidden>Označiť ako videné</button></div>
+  <div class="mriezka" id="mriezka"></div>
+</main>
+
+<dialog id="dlg">
+  <form class="dlg" id="loginForm" method="dialog">
+    <h2 id="dlgNadpis">Prihlásenie</h2>
+    <p id="dlgPopis">Obľúbené vidia len ľudia, ktorým Marek povolil prístup. Prihlásiť sa treba na každom zariadení iba raz.</p>
+    <input id="lMeno" type="text" placeholder="Meno (napr. Marek)" autocomplete="nickname" hidden>
+    <input id="lEmail" type="email" placeholder="E-mail" autocomplete="email" required>
+    <input id="lHeslo" type="password" placeholder="Heslo (aspoň 6 znakov)" autocomplete="current-password" required minlength="6">
+    <div class="chyba" id="lChyba"></div>
+    <button class="btn" id="lOdoslat" type="submit">Prihlásiť</button>
+    <button class="prepni" id="lZabudol" type="button" style="color:var(--muted)">Zabudnuté heslo</button>
+    <button class="prepni" id="lPrepni" type="button">Ešte nemám účet – vytvoriť</button>
+    <button class="prepni" id="lZavriet" type="button" style="color:var(--muted)">Zavrieť</button>
+  </form>
+</dialog>
+
+<dialog id="dlgUcet">
+  <div class="dlg">
+    <h2>Účet</h2>
+    <p id="ucetInfo"></p>
+    <div id="spravca" hidden>
+      <h3 class="podnadpis">Kto má prístup k obľúbeným</h3>
+      <p class="mensie">Pridaný človek si na stránke vytvorí účet s týmto e-mailom a potvrdí ho.</p>
+      <ul class="pristupy" id="pristupy"></ul>
+      <form class="pridaj" id="pridajForm">
+        <input id="novyEmail" type="email" placeholder="e-mail, napr. brat@gmail.com" required>
+        <button class="btn maly" type="submit">Pridať</button>
+      </form>
+    </div>
+    <button class="btn sedy" id="odhlasitBtn" type="button">Odhlásiť sa</button>
+    <button class="prepni" id="ucetZavriet" type="button" style="color:var(--muted)">Zavrieť</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// ======================================================================
+//  NASTAVENIA
+// ======================================================================
+// Konfigurácia Firebase (verejná, je bežné mať ju na stránke – prístup chránia pravidlá databázy)
+const SPRAVCA = "marekpouchl8@gmail.com"; // môže pridávať ďalších ľudí
+const kluceEmail = (e) => e.trim().toLowerCase().replaceAll(".", ",");
+const FIREBASE = {
+  apiKey: "AIzaSyC4oKJ3Wek-s27k3lxM8EHg9rkkClpGtvM",
+  authDomain: "strazca-aut.firebaseapp.com",
+  databaseURL: "https://strazca-aut-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "strazca-aut",
+  appId: "1:833797231600:web:2a25d05ac4bc44e3f70335",
+};
+const ZDROJE = {
+  skodaplus:  { nazov: "Škoda Plus",     farba: "#4ba82e" },
+  dasweltauto:{ nazov: "DasWeltAuto",    farba: "#1d4f91" },
+  impa:       { nazov: "IMPA",           farba: "#d6001c" },
+  todos:      { nazov: "Todos",          farba: "#c8102e" },
+  toyota:     { nazov: "Toyota jazdené", farba: "#eb0a1e" },
+};
+
+// ======================================================================
+//  STAV
+// ======================================================================
+const $ = (id) => document.getElementById(id);
+const S = {
+  auta: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
+  skupina: "", stranka: "", obl: {}, user: null, fb: null,
+  minulaNavsteva: Number(localStorage.getItem("posledna_navsteva") || 0),
+};
+const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka }));
+try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
+
+// ======================================================================
+//  POMOCNÉ
+// ======================================================================
+const eur = (n) => n ? n.toLocaleString("sk-SK").replace(/ /g, " ") + " €" : "cena neuvedená";
+const km = (n) => n == null ? "" : n.toLocaleString("sk-SK").replace(/ /g, " ") + " km";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const kluc = (k) => k.replace(/[.#$\[\]\/:]/g, "_").slice(0, 700);
+function pred(ts) {
+  const s = (Date.now() - ts) / 1000;
+  if (s < 90) return "práve teraz";
+  const m = Math.round(s / 60); if (m < 60) return `pred ${m} min`;
+  const h = Math.round(m / 60); if (h < 24) return `pred ${h} h`;
+  const d = Math.round(h / 24); if (d === 1) return "včera";
+  if (d < 7) return `pred ${d} dňami`;
+  return new Date(ts).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric" });
+}
+let toastT;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("vidno"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("vidno"), 2200); }
+const jeNove = (a) => S.minulaNavsteva && a.prvy_krat > S.minulaNavsteva;
+
+// ======================================================================
+//  DÁTA
+// ======================================================================
+async function nacitajAuta() {
+  const r = await fetch("auta.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
+  const d = await r.json();
+  S.auta = d.auta.map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) }));
+  S.aktualizovane = Date.parse(d.aktualizovane);
+  if (!S.minulaNavsteva) { S.minulaNavsteva = Date.now(); localStorage.setItem("posledna_navsteva", String(S.minulaNavsteva)); }
+}
+
+// ======================================================================
+//  FIREBASE – prihlásenie a obľúbené
+// ======================================================================
+async function initFirebase() {
+  if (!FIREBASE) { $("ucetBtn").hidden = true; return; }
+  const V = "10.12.2";
+  const [{ initializeApp }, A, D] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`),
+  ]);
+  const app = initializeApp(FIREBASE);
+  const auth = A.getAuth(app), db = D.getDatabase(app);
+  S.fb = { A, D, auth, db, odhlasit: null };
+  A.onAuthStateChanged(auth, (u) => { S.user = u; pripojOblubene(); });
+  // po kliknutí na overovací odkaz v e-maile – pri návrate do stránky skontrolovať znova
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible" || !S.user || S.user.emailVerified) return;
+    await S.user.reload();
+    if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); S.user = auth.currentUser; pripojOblubene(); toast("E-mail overený ✓"); }
+  });
+}
+function pripojOblubene() {
+  const { D, db } = S.fb, u = S.user;
+  $("ucetBtn").textContent = u ? (u.displayName || u.email.split("@")[0]) : "Prihlásiť";
+  if (S.fb.odhlasit) { S.fb.odhlasit(); S.fb.odhlasit = null; }
+  S.obl = {};
+  $("overenie").hidden = !(u && !u.emailVerified);
+  if (u && u.emailVerified) {
+    S.fb.odhlasit = D.onValue(D.ref(db, "oblubene"), (snap) => { S.obl = snap.val() || {}; vykresli(); },
+      () => { S.obl = {}; toast("Tento účet nemá prístup k obľúbeným – napíš Marekovi"); vykresli(); });
+  }
+  vykresli();
+}
+async function prepniOblubene(a) {
+  if (!S.fb) return;
+  if (!S.user) { otvorLogin(); return; }
+  if (!S.user.emailVerified) { toast("Najprv potvrď e-mail (odkaz v schránke)"); return; }
+  const { D, db } = S.fb, k = kluc(a.k), ref = D.ref(db, "oblubene/" + k);
+  if (S.obl[k]) { await D.remove(ref); toast("Odobraté z obľúbených"); }
+  else {
+    const { prvy_krat, ...auto } = a;
+    await D.set(ref, { auto: { ...auto, prvy_krat: new Date(prvy_krat).toISOString() },
+      pridal: S.user.displayName || S.user.email.split("@")[0], cas: Date.now(), poznamka: "" });
+    toast("★ Pridané do obľúbených");
+  }
+}
+async function ulozPoznamku(k, text) {
+  if (!S.fb || !S.user) return;
+  await S.fb.D.set(S.fb.D.ref(S.fb.db, `oblubene/${k}/poznamka`), text);
+  toast("Poznámka uložená");
+}
+
+// ---- dialóg prihlásenia ----
+let rezimRegistracia = false;
+function otvorLogin() {
+  if (!S.fb) return;
+  if (S.user) { otvorUcet(); return; }
+  nastavRezim(false); $("lChyba").textContent = ""; $("dlg").showModal();
+}
+function nastavRezim(reg) {
+  rezimRegistracia = reg;
+  $("lMeno").hidden = !reg; $("lMeno").required = reg;
+  $("dlgNadpis").textContent = reg ? "Nový účet" : "Prihlásenie";
+  $("lOdoslat").textContent = reg ? "Vytvoriť účet" : "Prihlásiť";
+  $("lPrepni").textContent = reg ? "Už mám účet – prihlásiť" : "Ešte nemám účet – vytvoriť";
+  $("lHeslo").autocomplete = reg ? "new-password" : "current-password";
+}
+const chybaText = (e) => ({
+  "auth/invalid-credential": "Nesprávny e-mail alebo heslo.", "auth/wrong-password": "Nesprávne heslo.",
+  "auth/user-not-found": "Účet s týmto e-mailom neexistuje.", "auth/email-already-in-use": "Tento e-mail už má účet – prihláste sa.",
+  "auth/weak-password": "Heslo musí mať aspoň 6 znakov.", "auth/invalid-email": "Neplatný e-mail.",
+  "auth/too-many-requests": "Príliš veľa pokusov, skúste to o chvíľu.",
+}[e.code] || "Nepodarilo sa: " + (e.code || e.message));
+$("lPrepni").onclick = () => nastavRezim(!rezimRegistracia);
+$("lZabudol").onclick = async () => {
+  const email = $("lEmail").value.trim();
+  if (!email) { $("lChyba").textContent = "Najprv napíš svoj e-mail."; return; }
+  try { S.fb.A.useDeviceLanguage(S.fb.auth); await S.fb.A.sendPasswordResetEmail(S.fb.auth, email);
+        $("lChyba").textContent = "Poslali sme e-mail na zmenu hesla."; }
+  catch (e) { $("lChyba").textContent = chybaText(e); }
+};
+$("overitZnova").onclick = async () => {
+  try { await S.fb.A.sendEmailVerification(S.user); toast("Overovací e-mail poslaný znova"); }
+  catch (e) { toast(chybaText(e)); }
+};
+$("lZavriet").onclick = () => $("dlg").close();
+$("loginForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const { A, auth } = S.fb, email = $("lEmail").value.trim(), heslo = $("lHeslo").value;
+  $("lOdoslat").disabled = true; $("lChyba").textContent = "";
+  try {
+    if (rezimRegistracia) {
+      const c = await A.createUserWithEmailAndPassword(auth, email, heslo);
+      await A.updateProfile(c.user, { displayName: $("lMeno").value.trim() });
+      A.useDeviceLanguage(auth);
+      await A.sendEmailVerification(c.user);
+      S.user = c.user; pripojOblubene();
+    } else {
+      await A.signInWithEmailAndPassword(auth, email, heslo);
+    }
+    $("dlg").close(); toast("Prihlásené");
+  } catch (e) { $("lChyba").textContent = chybaText(e); }
+  $("lOdoslat").disabled = false;
+};
+$("ucetBtn").onclick = otvorLogin;
+
+// ---- účet a správa prístupu ----
+let odhlasitPristupy = null;
+function otvorUcet() {
+  const { D, db } = S.fb, u = S.user;
+  $("ucetInfo").textContent = `Prihlásený ako ${u.displayName ? u.displayName + " (" + u.email + ")" : u.email}.`;
+  const jeSpravca = u.emailVerified && u.email.toLowerCase() === SPRAVCA;
+  $("spravca").hidden = !jeSpravca;
+  if (jeSpravca && !odhlasitPristupy) {
+    odhlasitPristupy = D.onValue(D.ref(db, "povoleni"), (snap) => {
+      const v = snap.val() || {};
+      const zoznam = Object.entries(v).sort((a, b) => (a[1].email || a[0]).localeCompare(b[1].email || b[0]));
+      $("pristupy").innerHTML = `<li><span>${esc(SPRAVCA)} <span style="color:var(--muted)">(ty)</span></span></li>` +
+        zoznam.map(([k, x]) => `<li><span>${esc(x.email || k.replaceAll(",", "."))}</span><button type="button" data-odober="${esc(k)}">Odobrať</button></li>`).join("");
+    });
+  }
+  $("dlgUcet").showModal();
+}
+$("pristupy").onclick = async (ev) => {
+  const k = ev.target.dataset && ev.target.dataset.odober; if (!k) return;
+  if (!confirm(`Odobrať prístup pre ${k.replaceAll(",", ".")}?`)) return;
+  await S.fb.D.remove(S.fb.D.ref(S.fb.db, "povoleni/" + k)); toast("Prístup odobratý");
+};
+$("pridajForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const email = $("novyEmail").value.trim().toLowerCase(); if (!email) return;
+  try {
+    await S.fb.D.set(S.fb.D.ref(S.fb.db, "povoleni/" + kluceEmail(email)), { email, pridane: Date.now() });
+    $("novyEmail").value = ""; toast("Prístup pridaný");
+  } catch (e) { toast("Nepodarilo sa: " + (e.code || e.message)); }
+};
+$("odhlasitBtn").onclick = () => {
+  if (odhlasitPristupy) { odhlasitPristupy(); odhlasitPristupy = null; }
+  S.fb.A.signOut(S.fb.auth); $("dlgUcet").close(); toast("Odhlásené");
+};
+$("ucetZavriet").onclick = () => $("dlgUcet").close();
+
+// ======================================================================
+//  VYKRESLENIE
+// ======================================================================
+const HVIEZDA = `<svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="none" stroke="#4a5560" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+
+function karta(a, obl) {
+  const z = ZDROJE[a.site] || { nazov: a.site, farba: "#666" };
+  const k = kluc(a.k), jeObl = !!obl, zmizlo = !!(obl && obl.zmizlo);
+  const lacnejsie = a.cena_povodna && a.price && a.price < a.cena_povodna;
+  const stitky = [
+    zmizlo ? `<span class="stitok prec">Už nie je v ponuke</span>` : "",
+    !zmizlo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
+    !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(a.cena_povodna - a.price)}</span>` : "",
+  ].join("");
+  const foto = a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+  const meta = [a.year, km(a.km)].filter(Boolean).map(esc).join('<span class="bod">·</span>');
+  const pridane = a.prvy_krat ? `pridané ${pred(a.prvy_krat)}` : "";
+  return `<article class="karta${zmizlo ? " zmiznute" : ""}">
+    <div class="fotobox">
+      <a class="foto" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="bez">Fotka v inzeráte →</span>${foto}
+        <span class="stitky">${stitky}</span></a>
+      ${S.fb ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
+    </div>
+    <div class="telo">
+      <div class="zdroj" style="color:${z.farba}">${esc(z.nazov)}</div>
+      <div class="nazov">${esc(a.title)}</div>
+      <div class="cena"><b>${eur(a.price)}</b>${lacnejsie ? `<s>${eur(a.cena_povodna)}</s>` : ""}</div>
+      <div class="meta">${meta}</div>
+      <div class="meta">${esc(a.dealer || "")}${pridane ? `<span class="bod">·</span>${pridane}` : ""}</div>
+      ${jeObl ? `<div class="pridal">★ pridal(a) ${esc(obl.pridal || "")} · ${new Date(obl.cas).toLocaleDateString("sk-SK")}</div>
+        <textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>` : ""}
+      <div class="tlacidla"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener">Otvoriť inzerát</a></div>
+    </div>
+  </article>`;
+}
+
+function filtruj(zoznam) {
+  const q = S.hladat.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  let r = zoznam.filter((a) =>
+    (!S.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) &&
+    (!q || (a.title + " " + (a.dealer || "")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
+  const zor = {
+    najnovsie: (a, b) => (b.prvy_krat || 0) - (a.prvy_krat || 0),
+    najlacnejsie: (a, b) => (a.price || 1e9) - (b.price || 1e9),
+    najdrahsie: (a, b) => (b.price || 0) - (a.price || 0),
+    km: (a, b) => (a.km ?? 1e9) - (b.km ?? 1e9),
+    rok: (a, b) => (b.year || 0) - (a.year || 0),
+  }[S.zoradit];
+  return r.sort(zor);
+}
+
+function chipy() {
+  const skupiny = [...new Set(S.auta.map((a) => a.skupina))];
+  $("skupinyChips").innerHTML = skupiny.length > 1 ? [["", "Všetko"], ...skupiny.map((s) => [s, s])]
+    .map(([v, t]) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(t)}</button>`).join(" ") : "";
+  const stranky = Object.keys(ZDROJE).filter((s) => S.auta.some((a) => a.site === s));
+  $("strankyChips").innerHTML = stranky.map((s) =>
+    `<button class="chip${S.stranka === s ? " aktivny" : ""}" data-stranka="${s}">${esc(ZDROJE[s].nazov)}</button>`).join(" ");
+}
+
+function vykresli() {
+  const vAktualnych = new Map(S.auta.map((a) => [kluc(a.k), a]));
+  // obľúbené: aktuálne údaje, ak je auto stále v ponuke; inak posledný uložený stav
+  const obl = Object.entries(S.obl).map(([k, o]) => {
+    const a = vAktualnych.get(k);
+    return a ? { a, o } : { a: { ...o.auto, prvy_krat: Date.parse(o.auto.prvy_krat) || 0 }, o: { ...o, zmizlo: true } };
+  });
+  const nove = S.auta.filter(jeNove);
+  $("pVsetky").textContent = S.auta.length;
+  $("pNove").textContent = nove.length; $("pNove").classList.toggle("nove", nove.length > 0);
+  $("pObl").textContent = obl.length;
+  $("aktualizacia").textContent = S.aktualizovane ? `Aktualizované ${pred(S.aktualizovane)}` : "";
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
+  chipy();
+
+  let html = "", info = "";
+  if (S.tab === "oblubene") {
+    if (S.fb && !S.user) {
+      html = `<div class="prazdne"><div class="velke">★</div>Obľúbené uvidíte po prihlásení.<br><br><button class="btn" id="loginVPrazdnom" style="flex:none;padding:11px 22px">Prihlásiť sa</button></div>`;
+    } else {
+      const zobraz = obl.filter(({ a }) => filtruj([a]).length).sort((x, y) => (y.o.cas || 0) - (x.o.cas || 0));
+      info = `${zobraz.length} obľúbených`;
+      html = zobraz.map(({ a, o }) => karta(a, o)).join("") ||
+        `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.<br>Ťuknite na hviezdičku pri aute.</div>`;
+    }
+  } else {
+    const zoznam = filtruj(S.tab === "nove" ? nove : S.auta);
+    info = S.tab === "nove"
+      ? (S.minulaNavsteva ? `${zoznam.length} nových od ${new Date(S.minulaNavsteva).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : "")
+      : `${zoznam.length} áut`;
+    html = zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("") ||
+      `<div class="prazdne"><div class="velke">${S.tab === "nove" ? "✓" : "🔍"}</div>${S.tab === "nove" ? "Nič nové od vašej poslednej návštevy." : "Filtru nevyhovuje žiadne auto."}</div>`;
+  }
+  $("infoText").textContent = info;
+  $("videneBtn").hidden = !(S.tab === "nove" && nove.length);
+  $("mriezka").innerHTML = html;
+  const lp = $("loginVPrazdnom"); if (lp) lp.onclick = otvorLogin;
+}
+
+// ======================================================================
+//  UDALOSTI
+// ======================================================================
+document.querySelector(".tabs").onclick = (e) => { const t = e.target.closest(".tab"); if (t) { S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 }); } };
+$("filtre").onclick = (e) => {
+  const c = e.target.closest("[data-skupina],[data-stranka]"); if (!c) return;
+  if ("skupina" in c.dataset) S.skupina = c.dataset.skupina;
+  else S.stranka = S.stranka === c.dataset.stranka ? "" : c.dataset.stranka;
+  ulozVolby(); vykresli();
+};
+$("hladat").oninput = (e) => { S.hladat = e.target.value; vykresli(); };
+$("zoradit").value = S.zoradit;
+$("zoradit").onchange = (e) => { S.zoradit = e.target.value; ulozVolby(); vykresli(); };
+$("mriezka").onclick = (e) => {
+  const h = e.target.closest(".hviezda"); if (!h) return;
+  e.preventDefault();
+  const k = h.dataset.k, a = S.auta.find((x) => x.k === k) || Object.values(S.obl).map((o) => o.auto).find((x) => x.k === k);
+  if (a) prepniOblubene(S.auta.find((x) => x.k === k) || { ...a, prvy_krat: Date.parse(a.prvy_krat) || Date.now() });
+};
+$("mriezka").addEventListener("change", (e) => { if (e.target.classList.contains("poznamka")) ulozPoznamku(e.target.dataset.k, e.target.value.trim()); });
+$("mriezka").addEventListener("input", (e) => { if (e.target.classList.contains("poznamka")) { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; } });
+$("videneBtn").onclick = () => { S.minulaNavsteva = Date.now(); localStorage.setItem("posledna_navsteva", String(S.minulaNavsteva)); vykresli(); toast("Všetko označené ako videné"); };
+// návšteva sa zapíše, keď stránku zatvoríte / prepnete inam (nové ostanú vyznačené počas celej návštevy)
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") localStorage.setItem("posledna_navsteva", String(Date.now())); });
+setInterval(vykresli, 60000); // „pred X min“ sa priebežne aktualizuje
+
+// ======================================================================
+//  ŠTART
+// ======================================================================
+try { await nacitajAuta(); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
+vykresli();
+initFirebase().catch((e) => { console.error(e); $("ucetBtn").hidden = true; });
+</script>
+</body>
+</html>
