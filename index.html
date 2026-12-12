@@ -243,6 +243,9 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 .ulozil{position:absolute;z-index:3;right:62px;top:18px;max-width:calc(100% - 80px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-size:13px;font-weight:700;color:#14181d;background:rgba(255,255,255,.94);border-radius:999px;padding:6px 11px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .cena .zlava{font-size:13px;font-weight:700;color:var(--good);background:var(--good-soft);border-radius:999px;padding:2px 8px}
+.vybchipy { margin-top: -2px; }
+@media (max-width: 640px) { .vybchipy { gap: 6px; } .vybchipy .chip { padding: 7px 10px; } }
+.vybchipy .vyb-nadpis { align-self: center; font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 2px; white-space: nowrap; }
 .chip .cpocet { opacity: .55; font-size: 12px; margin-left: 2px; }
 .logo { display: flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .top .grow { position: relative; padding-left: 52px; }
@@ -280,6 +283,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
       </select>
       <button class="chip ikona" id="zobrazenie" type="button" aria-label="Prepnúť zobrazenie"></button>
       <div class="chipy"><span id="skupinyChips" style="display:contents"></span><span class="oddel"></span><span id="strankyChips" style="display:contents"></span></div>
+      <div class="chipy vybchipy" id="vybChips"></div>
     </div>
   </div>
 </header>
@@ -785,9 +789,9 @@ const IKONA_SKLO = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><path
 const IKONA_SEDADLO = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 1.8c.9-.4 1.9.1 2.1 1l1.5 6.1h3.7c.9 0 1.6.7 1.6 1.6v.3H6.6c-.8 0-1.4-.5-1.6-1.2L3.3 3.6c-.2-.8.2-1.5.9-1.8Z" fill="currentColor"/><path d="M5.2 13.2h7.4M7 11.8v2.4M11.4 11.8v2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
 const IKONA_VOLANT = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8.6" r="1.7" fill="currentColor"/><path d="M2.6 7.4 6.4 8.2M13.4 7.4 9.6 8.2M8 10.2V13.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const VYBAVA = [
-  { k: "sklo", trieda: "v-sklo", text: IKONA_SKLO, chip: IKONA_SKLO + " vyhr. sklo", tip: "vyhrievané čelné sklo" },
-  { k: "sedadla", trieda: "v-sedadla", text: IKONA_SEDADLO, chip: IKONA_SEDADLO + " vyhr. sedadlá", tip: "vyhrievané sedadlá" },
-  { k: "volant", trieda: "v-volant", text: IKONA_VOLANT, chip: IKONA_VOLANT + " vyhr. volant", tip: "vyhrievaný volant" },
+  { k: "sklo", trieda: "v-sklo", text: IKONA_SKLO, chip: IKONA_SKLO + " sklo", tip: "vyhrievané čelné sklo" },
+  { k: "sedadla", trieda: "v-sedadla", text: IKONA_SEDADLO, chip: IKONA_SEDADLO + " sedadlá", tip: "vyhrievané sedadlá" },
+  { k: "volant", trieda: "v-volant", text: IKONA_VOLANT, chip: IKONA_VOLANT + " volant", tip: "vyhrievaný volant" },
   { k: "tazne", trieda: "v-tazne", text: IKONA_TAZNE, chip: IKONA_TAZNE + " ťažné", tip: "ťažné zariadenie" },
 ];
 const ZAP = { sklo: "lenSklo", tazne: "lenTazne", sedadla: "lenSedadla", volant: "lenVolant" };   // zapnuté chipy výbavy
@@ -859,7 +863,7 @@ function chipy() {
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
   if (S.skupina && !pocty[S.skupina] && zdroj.length) S.skupina = "";
   S.stranka = "";
-  const vsetko = `<button class="chip${!S.skupina && !VYBAVA.some((v) => S[ZAP[v.k]]) ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
+  const vsetko = `<button class="chip${!S.skupina ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
   // chipy výbavy – počet zohľadňuje zvolený model aj druhý chip výbavy
   const zap = ZAP;
   const skloChip = S.tab === "vyradene" ? "" : VYBAVA.map((v) => {
@@ -868,7 +872,10 @@ function chipy() {
     if (!n && !S[zap[v.k]]) return "";
     return ` <button class="chip ${v.k}chip${S[zap[v.k]] ? " aktivny" : ""}" data-vyb="${v.k}" title="Len autá, pri ktorých predajca uvádza ${v.tip}">${v.chip} <span class="cpocet">${n}</span></button>`;
   }).join("");
-  $("skupinyChips").innerHTML = vsetko + skloChip + (skupiny.length > 1 ? " " + skupiny
+  // výbava má vlastný riadok pod modelmi
+  $("vybChips").innerHTML = skloChip ? `<span class="vyb-nadpis" title="Podľa výbavy uvedenej v inzeráte; sklo, sedadlá a volant = vyhrievané">Výbava</span>` + skloChip : "";
+  $("vybChips").hidden = !skloChip || S.tab === "oblubene";
+  $("skupinyChips").innerHTML = vsetko + (skupiny.length > 1 ? " " + skupiny
     .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)} <span class="cpocet">${pocty[v]}</span></button>`).join(" ") : "");
   $("strankyChips").innerHTML = "";
   document.querySelector(".chipy .oddel").hidden = true;
@@ -992,7 +999,7 @@ document.querySelector(".tabs").onclick = (e) => {
 };
 $("filtre").onclick = (e) => {
   const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-vyb]"); if (!c) return;
-  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; VYBAVA.forEach((v) => S[ZAP[v.k]] = false); }
+  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; }
   else if (c.dataset.vyb) S[ZAP[c.dataset.vyb]] = !S[ZAP[c.dataset.vyb]];
   else if ("skupina" in c.dataset) S.skupina = S.skupina === c.dataset.skupina ? "" : c.dataset.skupina;
   else S.stranka = S.stranka === c.dataset.stranka ? "" : c.dataset.stranka;
