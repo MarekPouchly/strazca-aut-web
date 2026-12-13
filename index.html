@@ -347,6 +347,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 .dlg p { margin: 0; color: var(--muted); font-size: 14px; }
 .dlg input { border: 1px solid var(--line); background: var(--bg); border-radius: 11px; padding: 12px; font-size: 16px; width: 100%; }
 .dlg .chyba { color: var(--danger); font-size: 14px; min-height: 1em; }
+.pozvanka { font-size: 13.5px; line-height: 1.4; padding: 10px 12px; border-radius: 12px; background: var(--overenie-bg); color: var(--overenie-text); }
 .dlg .prepni { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 4px; }
 
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
@@ -485,6 +486,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   <form class="dlg" id="loginForm" method="dialog">
     <h2 id="dlgNadpis" tabindex="-1" autofocus>Prihlásenie</h2>
     <p id="dlgPopis">Obľúbené môžu pridávať len ľudia, ktorým Marek povolil prístup. Vidieť ich môže každý. Prihlásiť sa treba na každom zariadení iba raz.</p>
+    <div class="pozvanka" id="lPozvanka" hidden>🔒 Účet si môže vytvoriť len ten, koho Marek pozval. Ak chceš prístup, ozvi sa Marekovi – pridá tvoj e-mail.</div>
     <input id="lMeno" type="text" placeholder="Meno (napr. Marek)" autocomplete="nickname" hidden>
     <input id="lEmail" type="email" placeholder="E-mail" autocomplete="email" required>
     <input id="lHeslo" type="password" placeholder="Heslo (aspoň 6 znakov)" autocomplete="current-password" required minlength="6">
@@ -797,6 +799,7 @@ function nastavRezim(reg) {
   rezimRegistracia = reg;
   $("lMeno").hidden = !reg; $("lMeno").required = reg;
   $("dlgNadpis").textContent = reg ? "Nový účet" : "Prihlásenie";
+  $("lPozvanka").hidden = !reg;
   $("lOdoslat").textContent = reg ? "Vytvoriť účet" : "Prihlásiť";
   $("lPrepni").textContent = reg ? "Už mám účet – prihlásiť" : "Ešte nemám účet – vytvoriť";
   $("lHeslo").autocomplete = reg ? "new-password" : "current-password";
@@ -838,6 +841,13 @@ $("loginForm").onsubmit = async (ev) => {
   $("lOdoslat").disabled = true; $("lChyba").textContent = "";
   try {
     if (rezimRegistracia) {
+      // registrovať sa môže len pozvaný e-mail (zoznam povolených spravuje Marek v okne Účet)
+      const pozvany = email.toLowerCase() === SPRAVCA ||
+        (await S.fb.D.get(S.fb.D.ref(S.fb.db, "povoleni/" + kluceEmail(email)))).exists();
+      if (!pozvany) {
+        $("lChyba").textContent = "Tento e-mail nie je pozvaný. Registrácia je len pre ľudí, ktorých pridal Marek – ak chceš prístup, ozvi sa mu.";
+        $("lOdoslat").disabled = false; return;
+      }
       const c = await A.createUserWithEmailAndPassword(auth, email, heslo);
       await A.updateProfile(c.user, { displayName: $("lMeno").value.trim() });
       A.useDeviceLanguage(auth);
