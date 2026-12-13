@@ -6,6 +6,13 @@
 <title>Strážca áut</title>
 <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<script>
+// vzhľad: "auto" (podľa telefónu), "svetly" alebo "tmavy" – nastaviť ešte pred vykreslením, aby stránka nebliklo
+(function () {
+  var t = "auto"; try { t = localStorage.getItem("tema") || "auto"; } catch (e) {}
+  document.documentElement.dataset.tema = t;
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Autá">
@@ -14,17 +21,37 @@
 <link rel="icon" href="ikona-192.png">
 <style>
 :root {
+  color-scheme: light;
   --bg: #f4f6f8; --card: #fff; --text: #14181d; --muted: #66717d; --line: #e3e7eb;
   --accent: #1a5fb4; --accent-soft: #e8f0fb; --good: #13803d; --good-soft: #e6f5ec;
   --star: #f5a623; --danger: #b3261e; --chip: #eaedf0;
   --radius: 16px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --overenie-bg: #fff4d6; --overenie-text: #6b4e00;
+  /* farby predajcov – dosť tmavé, aby sa dali čítať na bielej karte */
+  --z-skodaplus: #2f7d1e; --z-dasweltauto: #1d4f91; --z-impa: #c8001a; --z-todos: #b30d29;
+  --z-toyota: #c8091a; --z-skoda_sklad: #1f6f44; --z-vw_sklad: #2a5bc0;
 }
+/* tmavé farby: buď podľa telefónu (auto), alebo natvrdo zvolený tmavý režim */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-tema="auto"] {
+    color-scheme: dark;
     --bg: #111418; --card: #1b1f24; --text: #eef1f4; --muted: #9aa5b1; --line: #2b3138;
     --accent: #6ea8ff; --accent-soft: #1d2a3d; --good: #4cc27a; --good-soft: #17301f;
     --chip: #262c33; --shadow: none;
+    --overenie-bg: #3a2f12; --overenie-text: #ffd98a;
+    /* farby predajcov – zosvetlené, aby boli čitateľné na tmavej karte */
+    --z-skodaplus: #78d25a; --z-dasweltauto: #8db6ff; --z-impa: #ff6b6b; --z-todos: #ff7a85;
+    --z-toyota: #ff6b72; --z-skoda_sklad: #5fd398; --z-vw_sklad: #8fb2ff;
   }
+}
+:root[data-tema="tmavy"] {
+  color-scheme: dark;
+  --bg: #111418; --card: #1b1f24; --text: #eef1f4; --muted: #9aa5b1; --line: #2b3138;
+  --accent: #6ea8ff; --accent-soft: #1d2a3d; --good: #4cc27a; --good-soft: #17301f;
+  --chip: #262c33; --shadow: none;
+  --overenie-bg: #3a2f12; --overenie-text: #ffd98a;
+  --z-skodaplus: #78d25a; --z-dasweltauto: #8db6ff; --z-impa: #ff6b6b; --z-todos: #ff7a85;
+  --z-toyota: #ff6b72; --z-skoda_sklad: #5fd398; --z-vw_sklad: #8fb2ff;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -49,6 +76,9 @@ header { position: fixed; left: 0; right: 0; top: 0; z-index: 20; background: co
   .top .sub .dalsia, .top .sub .bezi { display: block; }
 }
 .top .grow { flex: 1; min-width: 0; }
+.tema { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); border-radius: 50%; cursor: pointer; }
+.tema svg { width: 18px; height: 18px; }
 .ucet { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px;
   font-size: 14px; cursor: pointer; white-space: nowrap; }
 
@@ -228,9 +258,8 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
   .tab { flex: 1 1 auto; font-size: 13px; gap: 3px; padding: 8px 4px; letter-spacing: -.1px; }
   .tab .pocet { padding: 0 5px; font-size: 10.5px; }
 }
-.overenie{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#fff4d6;color:#6b4e00;font-size:14px;line-height:1.4}
+.overenie{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--overenie-bg);color:var(--overenie-text);font-size:14px;line-height:1.4}
 .overenie button{margin-left:6px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;font:inherit;cursor:pointer}
-@media (prefers-color-scheme:dark){.overenie{background:#3a2f12;color:#ffd98a}}
 [hidden]{display:none!important}
 .podnadpis{font-size:15px;margin:14px 0 4px}
 .mensie{font-size:13px;color:var(--muted);margin:0 0 8px}
@@ -264,6 +293,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
         <h1 class="logo" id="logo" title="Obnoviť stránku" role="button" tabindex="0"><svg class="znak" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7cf6"/><stop offset="1" stop-color="#1747a6"/></linearGradient></defs><path d="M32 3 L56 11 V30 C56 45 45.5 55.5 32 61 C18.5 55.5 8 45 8 30 V11 Z" fill="url(#lg)"/><path d="M32 3 L56 11 V30 C56 45 45.5 55.5 32 61 Z" fill="#000" opacity=".12"/><path d="M15 38 c0-2 1.2-3.3 3.2-3.8 l4.6-1.2 4.4-5.1 c1-1.1 2.3-1.7 3.8-1.7 h6.4 c1.6 0 3 .7 4 1.9 l3.5 4.4 3.3.6 c2 .4 3.3 2 3.3 4 v2.3 c0 .9-.7 1.6-1.6 1.6 H16.6 c-.9 0-1.6-.7-1.6-1.6 Z" fill="#fff"/><path d="M28.2 28.4 c.6-.6 1.3-.9 2.1-.9 h3.2 v5.3 h-8.4 Z M35.7 27.5 h1.2 c.9 0 1.7.4 2.3 1.1 l3.2 4.2 h-6.7 Z" fill="#2f6be0"/><circle cx="22.5" cy="40.3" r="3.6" fill="#1747a6" stroke="#fff" stroke-width="2"/><circle cx="41.5" cy="40.3" r="3.6" fill="#1747a6" stroke="#fff" stroke-width="2"/><path d="M40 14.5 a8 8 0 0 1 7.5 7.5" fill="none" stroke="#9fd0ff" stroke-width="2.4" stroke-linecap="round"/><path d="M40 9.5 a13 13 0 0 1 12.5 12.5" fill="none" stroke="#9fd0ff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><circle cx="40.5" cy="21.5" r="2.2" fill="#ffd24a"/></svg><span>Strážca<b>áut</b></span></h1>
         <div class="sub" id="aktualizacia">Načítavam…</div>
       </div>
+      <button class="tema" id="temaBtn" type="button" aria-label="Vzhľad"></button>
       <button class="ucet" id="ucetBtn">Prihlásiť</button>
     </div>
     <div class="tabs" role="tablist">
@@ -646,6 +676,29 @@ $("loginForm").onsubmit = async (ev) => {
 };
 $("ucetBtn").onclick = otvorLogin;
 
+// ---- vzhľad: auto → svetlý → tmavý ----
+const TEMY = {
+  auto:   { dalsia: "svetly", popis: "Vzhľad: podľa telefónu",
+    ikona: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>' },
+  svetly: { dalsia: "tmavy", popis: "Vzhľad: svetlý",
+    ikona: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>' },
+  tmavy:  { dalsia: "auto", popis: "Vzhľad: tmavý",
+    ikona: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>' },
+};
+function nastavTemu(t) {
+  if (!TEMY[t]) t = "auto";
+  document.documentElement.dataset.tema = t;
+  try { localStorage.setItem("tema", t); } catch {}
+  const b = $("temaBtn"); b.innerHTML = TEMY[t].ikona; b.title = TEMY[t].popis + " (ťuknutím zmeníš)"; b.setAttribute("aria-label", TEMY[t].popis);
+  // farba stavového riadku na iPhone
+  const tmava = t === "tmavy" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    if (t === "auto") m.content = m.media.includes("dark") ? "#111418" : "#f4f6f8"; else m.content = tmava ? "#111418" : "#f4f6f8";
+  });
+}
+nastavTemu(document.documentElement.dataset.tema);
+$("temaBtn").onclick = () => nastavTemu(TEMY[document.documentElement.dataset.tema]?.dalsia || "auto");
+
 // ---- potvrdenie pred odobratím z obľúbených ----
 function potvrd(nazov) {
   return new Promise((ok) => {
@@ -831,7 +884,7 @@ function karta(a, obl, vyradene = false) {
       ${S.fb && !vyradene && (S.moze || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
     <div class="telo">
-      <div class="riadok1"><span class="zdroj" style="color:${z.farba}">${esc(z.nazov)}</span>${pridane ? `<span class="kedy">${esc(pridane)}</span>` : `<span class="kedy"></span>`}<span class="sipka" aria-hidden="true">↗</span></div>
+      <div class="riadok1"><span class="zdroj" style="color:var(--z-${a.site}, ${z.farba})">${esc(z.nazov)}</span>${pridane ? `<span class="kedy">${esc(pridane)}</span>` : `<span class="kedy"></span>`}<span class="sipka" aria-hidden="true">↗</span></div>
       <a class="nazov" href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.title)}">${esc(u.nadpis)}${u.vyb ? ` <span class="vybava">${esc(u.vyb)}</span>` : ""}</a>
       <div class="cena"><b>${eur(a.price)}</b>${lacnejsie ? `<s>${eur(a.cena_povodna)}</s>` : ""}${zlava ? `<s>${eur(a.katalog)}</s><span class="zlava">−${eur(a.katalog - a.price)}</span>` : ""}</div>
       <div class="spec">${spec}</div>
