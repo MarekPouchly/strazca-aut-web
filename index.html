@@ -369,6 +369,32 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 .pristupy li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--chip,#eef1f4);font-size:14px;word-break:break-all}
 .pristupy li button{border:0;background:none;color:#c0392b;font-weight:600;cursor:pointer;font:inherit;flex:none}
 .pridaj{display:flex;gap:8px;margin-bottom:14px}.pridaj input{flex:1;min-width:0}.pridaj .btn{flex:none}
+/* ---- okno Účet: kompaktný zoznam nastavení ---- */
+.ucetDlg { gap: 14px; }
+.ucetHlava { display: flex; align-items: center; gap: 12px; }
+.avatar.velky { width: 44px; height: 44px; flex: none; border-radius: 50%; background: #2f6be0; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
+.ucetMeno { flex: 1; min-width: 0; }
+.ucetMeno h2 { font-size: 18px; }
+.ucetMeno p { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ucetHlava .prepni { align-self: flex-start; font-size: 15px; }
+.nastavenia { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); }
+.nast + .nast { border-top: 1px solid var(--line); }
+.nastRiadok { display: flex; align-items: center; gap: 12px; padding: 12px 14px; list-style: none; }
+summary.nastRiadok { cursor: pointer; } summary.nastRiadok::-webkit-details-marker { display: none; }
+.nastIk { width: 30px; height: 30px; flex: none; border-radius: 8px; display: grid; place-items: center; color: #fff; }
+.nastIk svg { width: 18px; height: 18px; }
+.nastText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nastText b { font-size: 14.5px; font-weight: 600; }
+.nastText small { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.rozbalSipka { color: var(--muted); font-size: 22px; line-height: 1; transition: transform .2s; }
+details[open] .rozbalSipka { transform: rotate(90deg); }
+.nastObsah { padding: 0 14px 12px; }
+.prepinac { position: relative; flex: none; width: 51px; height: 31px; padding: 0; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: background .2s; }
+.prepinac span { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.prepinac[aria-checked="true"] { background: #34c759; }
+.prepinac[aria-checked="true"] span { transform: translateX(20px); }
+.prepinac:disabled { opacity: .5; }
+.odhlasit { border: 0; background: none; color: #e5484d; font-weight: 600; font-size: 15px; padding: 8px; cursor: pointer; border-radius: 12px; }
 /* okná na telefóne: kompaktné, prilepené k spodku obrazovky ako panel */
 @media (max-width: 640px) {
   dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; max-height: 88vh; overflow-y: auto; }
@@ -471,25 +497,32 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 </dialog>
 
 <dialog id="dlgUcet">
-  <div class="dlg">
-    <h2 tabindex="-1" autofocus>Účet</h2>
-    <p id="ucetInfo"></p>
-    <div id="spravca" hidden>
-      <h3 class="podnadpis">Kto môže pridávať obľúbené</h3>
-      <p class="mensie">Pridaný človek si na stránke vytvorí účet s týmto e-mailom a potvrdí ho.</p>
-      <ul class="pristupy" id="pristupy"></ul>
-      <form class="pridaj" id="pridajForm">
+  <div class="dlg ucetDlg">
+    <div class="ucetHlava">
+      <span class="avatar velky" id="ucetAvatar" aria-hidden="true"></span>
+      <div class="ucetMeno"><h2 id="ucetMeno" tabindex="-1" autofocus>Účet</h2><p id="ucetInfo"></p></div>
+      <button class="prepni" id="ucetZavriet" type="button">Hotovo</button>
+    </div>
+    <div class="nastavenia">
+      <div class="nast" id="upozornenia">
+        <div class="nastRiadok"><span class="nastIk" style="background:#ef6c1a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
+          <div class="nastText"><b>Upozornenia na nové autá</b><small id="upInfo"></small></div>
+          <button class="prepinac" id="upBtn" type="button" role="switch" aria-checked="false" aria-label="Upozornenia na nové autá" hidden><span></span></button></div>
+      </div>
+      <details class="nast" id="spravca" hidden>
+        <summary class="nastRiadok"><span class="nastIk" style="background:#5b6672"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14c2.3.2 3.9 1.7 4.5 4.5"/></svg></span>
+          <div class="nastText"><b>Kto môže pridávať obľúbené</b><small id="pristupyPocet"></small></div><span class="rozbalSipka" aria-hidden="true">›</span></summary>
+        <div class="nastObsah">
+          <p class="mensie">Pridaný človek si na stránke vytvorí účet s týmto e-mailom a potvrdí ho.</p>
+          <ul class="pristupy" id="pristupy"></ul>
+          <form class="pridaj" id="pridajForm">
         <input id="novyEmail" type="email" placeholder="e-mail, napr. brat@gmail.com" required>
         <button class="btn maly" type="submit">Pridať</button>
       </form>
+        </div>
+      </details>
     </div>
-    <div id="upozornenia">
-      <h3 class="podnadpis">🔔 Upozornenia na nové autá</h3>
-      <p class="mensie" id="upInfo"></p>
-      <button class="btn" id="upBtn" type="button" hidden>Zapnúť upozornenia</button>
-    </div>
-    <button class="btn sedy" id="odhlasitBtn" type="button">Odhlásiť sa</button>
-    <button class="prepni" id="ucetZavriet" type="button" style="color:var(--muted)">Zavrieť</button>
+    <button class="odhlasit" id="odhlasitBtn" type="button">Odhlásiť sa</button>
   </div>
 </dialog>
 
@@ -859,13 +892,17 @@ function potvrd(nazov) {
 let odhlasitPristupy = null;
 function otvorUcet() {
   const { D, db } = S.fb, u = S.user;
-  $("ucetInfo").textContent = `Prihlásený ako ${u.displayName ? u.displayName + " (" + u.email + ")" : u.email}.`;
+  const meno = u.displayName || u.email.split("@")[0];
+  $("ucetMeno").textContent = meno;
+  $("ucetAvatar").textContent = meno.slice(0, 1).toUpperCase();
+  $("ucetInfo").textContent = u.email;
   const jeSpravca = u.emailVerified && u.email.toLowerCase() === SPRAVCA;
   $("spravca").hidden = !jeSpravca;
   if (jeSpravca && !odhlasitPristupy) {
     odhlasitPristupy = D.onValue(D.ref(db, "povoleni"), (snap) => {
       const v = snap.val() || {};
       const zoznam = Object.entries(v).sort((a, b) => (a[1].email || a[0]).localeCompare(b[1].email || b[0]));
+      $("pristupyPocet").textContent = zoznam.length ? `Ty a ${zoznam.length} ${zoznam.length === 1 ? "ďalší človek" : zoznam.length <= 4 ? "ďalší ľudia" : "ďalších ľudí"}` : "Zatiaľ len ty";
       $("pristupy").innerHTML = `<li><span>${esc(SPRAVCA)} <span style="color:var(--muted)">(ty)</span></span></li>` +
         zoznam.map(([k, x]) => `<li><span>${esc(x.email || k.replaceAll(",", "."))}</span><button type="button" data-odober="${esc(k)}">Odobrať</button></li>`).join("");
     });
@@ -898,25 +935,15 @@ async function ulozOdber(sub) {
 async function stavUpozorneni() {
   const info = $("upInfo"), btn = $("upBtn");
   btn.hidden = true;
-  if (jeIOS && !jeNaPloche()) {
-    info.textContent = "Na iPhone fungujú len v Strážcovi pridanom na plochu: Safari → Zdieľať → Pridať na plochu. Potom ho otvor z ikony a zapni upozornenia tu.";
-    return;
-  }
-  if (!pushPodpora()) { info.textContent = "Tento prehliadač upozornenia nepodporuje."; return; }
+  if (jeIOS && !jeNaPloche()) { info.textContent = "Fungujú len v Strážcovi pridanom na plochu (Safari → Zdieľať → Pridať na plochu)."; return; }
+  if (!pushPodpora()) { info.textContent = "Tento prehliadač ich nepodporuje."; return; }
   if (!S.user || !S.user.emailVerified) { info.textContent = "Najprv potvrď svoj e-mail."; return; }
-  if (Notification.permission === "denied") {
-    info.textContent = "Upozornenia sú zablokované. Povoľ ich v Nastaveniach iPhonu → Notifikácie → Autá.";
-    return;
-  }
+  if (Notification.permission === "denied") { info.textContent = "Zablokované v Nastaveniach iPhonu → Notifikácie → Autá."; return; }
   const sub = Notification.permission === "granted" ? await aktualnyOdber() : null;
   btn.hidden = false;
-  if (sub) {
-    info.textContent = "Zapnuté – keď kontrola nájde nové autá, príde notifikácia a na ikone sa ukáže číslo. Ak chceš len číslo bez vyskakovania: Nastavenia iPhonu → Notifikácie → Autá → nechaj zapnuté len Odznaky.";
-    btn.textContent = "Vypnúť upozornenia"; btn.className = "btn sedy"; btn.dataset.akcia = "vypni";
-  } else {
-    info.textContent = "Keď kontrola nájde nové jazdené alebo skladové autá, príde notifikácia a na ikone sa ukáže červené číslo.";
-    btn.textContent = "Zapnúť upozornenia"; btn.className = "btn"; btn.dataset.akcia = "zapni";
-  }
+  btn.setAttribute("aria-checked", sub ? "true" : "false");
+  btn.dataset.akcia = sub ? "vypni" : "zapni";
+  info.textContent = sub ? "Zapnuté – notifikácia a číslo na ikone, keď pribudnú autá." : "Notifikácia a číslo na ikone, keď pribudnú autá.";
 }
 $("upBtn").onclick = async () => {
   const btn = $("upBtn");
