@@ -580,6 +580,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
     <div class="panel-hlava"><b>Filtre</b><button type="button" data-vsetko="1">Zrušiť</button><button type="button" id="panelHotovo">Hotovo</button></div>
     <section class="sekcia" id="sekModel"><h3>Model<span id="modelZrus"></span></h3><div class="riadky modely" id="skupinyChips"></div></section>
     <section class="sekcia" id="sekVyb"><h3 title="Podľa výbavy uvedenej v inzeráte">Výbava</h3><div class="riadky" id="vybChips"></div></section>
+    <section class="sekcia" id="sekPrev"><h3 title="Podľa prevodovky uvedenej v inzeráte">Prevodovka</h3><div class="riadky" id="prevChips"></div></section>
     <button type="button" class="btn panel-zobraz" id="panelZobraz">Zobraziť</button>
   </div>
   <div class="akcie">
@@ -599,6 +600,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
       <label class="hladat-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="hladat" id="hladat" type="search" placeholder="Hľadať model, predajcu…" autocomplete="off" aria-label="Hľadať"></label>
       <button type="button" class="chip filtrBtn" id="btnModel">Model ▾</button>
       <button type="button" class="chip filtrBtn" id="btnVyb">Výbava ▾</button>
+      <button type="button" class="chip filtrBtn" id="btnPrev">Prevodovka ▾</button>
       <select class="chip" id="zoradit" aria-label="Zoradiť">
         <option value="najnovsie">Najnovšie</option>
         <option value="najlacnejsie">Najlacnejšie</option>
@@ -709,11 +711,15 @@ const S = {
   auta: [], vyradene: [], sklad: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupiny: [], stranka: "", obl: {}, user: null, fb: null,
 };
-const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant }));
+const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant, prev: S.prev }));
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
 // modely sa dajú vybrať viaceré naraz (staršie uložené voľby mali len jeden)
 if (!Array.isArray(S.skupiny)) S.skupiny = S.skupina ? [S.skupina] : [];
+if (S.prev !== "automat" && S.prev !== "manuál") S.prev = "";
 delete S.skupina;
+// prevodovka z inzerátu („automat“ / „manuál“, prázdne = neuvedená); filter S.prev
+const prevodovka = (a) => (a._prev ??= udaje(a).prev || "");
+const vPrev = (a) => !S.prev || prevodovka(a) === S.prev;
 const vSkupine = (a) => !S.skupiny.length || !a.skupina || S.skupiny.includes(a.skupina);
 
 // ======================================================================
@@ -1228,7 +1234,7 @@ function karta(a, obl, vyradene = false) {
 function filtruj(zoznam, ajFiltre = true) {
   const q = S.hladat.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   let r = zoznam.filter((a) =>
-    (!ajFiltre || (vSkupine(a) && (!S.stranka || a.site === S.stranka) && (S.tab === "vyradene" || VYBAVA.every((v) => !S[ZAP[v.k]] || a[v.k] === "ano")))) &&
+    (!ajFiltre || (vSkupine(a) && vPrev(a) && (!S.stranka || a.site === S.stranka) && (S.tab === "vyradene" || VYBAVA.every((v) => !S[ZAP[v.k]] || a[v.k] === "ano")))) &&
     (!q || (a.title + " " + (a.dealer || "")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
   const zor = {
     najnovsie: (a, b) => (b.prvy_krat || 0) - (a.prvy_krat || 0),
@@ -1260,13 +1266,22 @@ function chipy() {
   $("modelZrus").innerHTML = S.skupiny.length ? `<button type="button" class="odkaz" data-vsetko="1">Zrušiť</button>` : "";
   // výbava – počet zohľadňuje zvolené modely aj ostatnú zapnutú výbavu
   const vyb = S.tab === "vyradene" ? "" : VYBAVA.map((v) => {
-    const n = zdroj.filter((a) => a[v.k] === "ano" && vSkupine(a)
+    const n = zdroj.filter((a) => a[v.k] === "ano" && vSkupine(a) && vPrev(a)
       && VYBAVA.every((w) => w.k === v.k || !S[ZAP[w.k]] || a[w.k] === "ano")).length;
     const zap = !!S[ZAP[v.k]];
     const ziadne = !n && !zap;   // žiadne auto v aktuálnom výbere ju nemá – riadok ostane, len stmavne
     return `<button type="button" class="riadok vyb${zap ? " aktivny" : ""}${ziadne ? " ziadne" : ""}" data-vyb="${v.k}" aria-pressed="${zap}"${ziadne ? " disabled" : ""} title="Len autá, pri ktorých predajca uvádza ${v.tip}"><span class="vik ${v.trieda}">${v.text}</span>${VYB_NAZOV[v.k]}<span class="pocet">${n}</span></button>`;
   }).join("");
   $("vybChips").innerHTML = vyb;
+  // prevodovka – jedna voľba naraz; počet zohľadňuje zvolené modely aj výbavu
+  const PREV = [["automat", "Automat"], ["manuál", "Manuál"]];
+  const prevH = S.tab === "vyradene" ? "" : PREV.map(([k, t]) => {
+    const n = zdroj.filter((a) => prevodovka(a) === k && vSkupine(a) && VYBAVA.every((w) => !S[ZAP[w.k]] || a[w.k] === "ano")).length;
+    const zap = S.prev === k, ziadne = !n && !zap;
+    return `<button type="button" class="riadok${zap ? " aktivny" : ""}${ziadne ? " ziadne" : ""}" data-prev="${k}" aria-pressed="${zap}"${ziadne ? " disabled" : ""}><span class="box">${FAJKA}</span>${t}<span class="pocet">${n}</span></button>`;
+  }).join("");
+  $("prevChips").innerHTML = prevH;
+  $("sekPrev").hidden = !prevH || S.tab === "oblubene";
   $("sekVyb").hidden = !vyb || S.tab === "oblubene";
   $("sekModel").hidden = S.tab === "oblubene" || skupiny.length < 2;
   // tlačidlá filtrov na telefóne
@@ -1277,9 +1292,12 @@ function chipy() {
   $("btnVyb").textContent = nVyb ? `Výbava · ${nVyb} ▾` : "Výbava ▾";
   $("btnVyb").classList.toggle("zapnuty", nVyb > 0);
   $("btnVyb").hidden = $("sekVyb").hidden;
-  const nFiltrov = S.skupiny.length + nVyb;
+  $("btnPrev").textContent = S.prev ? `${S.prev === "automat" ? "Automat" : "Manuál"} ▾` : "Prevodovka ▾";
+  $("btnPrev").classList.toggle("zapnuty", !!S.prev);
+  $("btnPrev").hidden = $("sekPrev").hidden;
+  const nFiltrov = S.skupiny.length + nVyb + (S.prev ? 1 : 0);
   $("plavPocet").textContent = nFiltrov; $("plavPocet").hidden = !nFiltrov;
-  $("plavFiltre").dataset.ziadne = $("btnModel").hidden && $("btnVyb").hidden ? "1" : "";
+  $("plavFiltre").dataset.ziadne = $("btnModel").hidden && $("btnVyb").hidden && $("btnPrev").hidden ? "1" : "";
 }
 
 // kritériá, podľa ktorých Strážca vyberá autá (musia sedieť so strazca.py / sklad.py)
@@ -1397,6 +1415,7 @@ $("plavFiltre").onclick = () => otvorPanel(S.skupiny.length || !VYBAVA.some((v) 
   new MutationObserver(obnov).observe($("plavFiltre"), { attributes: true, attributeFilter: ["data-ziadne"] });
 }
 $("btnVyb").onclick = () => otvorPanel("sekVyb");
+$("btnPrev").onclick = () => otvorPanel("sekPrev");
 $("zavoj").onclick = zavriPanel;
 $("panelHotovo").onclick = zavriPanel;
 $("panelZobraz").onclick = () => { zavriPanel(); scrollTo({ top: 0, behavior: "smooth" }); };
@@ -1427,9 +1446,10 @@ document.querySelector(".tabs").onclick = (e) => {
   S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 });
 };
 $("panel").onclick = (e) => {
-  const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-vyb],[data-rozbal]"); if (!c) return;
+  const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-vyb],[data-prev],[data-rozbal]"); if (!c) return;
   if ("rozbal" in c.dataset) { S.vsetkyModely = !S.vsetkyModely; vykresli(); return; }
-  if ("vsetko" in c.dataset) { S.skupiny = []; S.stranka = ""; VYBAVA.forEach((v) => { S[ZAP[v.k]] = false; }); }
+  if ("vsetko" in c.dataset) { S.skupiny = []; S.stranka = ""; S.prev = ""; VYBAVA.forEach((v) => { S[ZAP[v.k]] = false; }); }
+  else if (c.dataset.prev) S.prev = S.prev === c.dataset.prev ? "" : c.dataset.prev;
   else if (c.dataset.vyb) S[ZAP[c.dataset.vyb]] = !S[ZAP[c.dataset.vyb]];
   else if ("skupina" in c.dataset) {   // ťuknutie pridá / odoberie model – dá sa vybrať viac naraz
     const v = c.dataset.skupina;
