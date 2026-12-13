@@ -490,6 +490,39 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .dlgPod { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .28em; padding-left: .28em; color: var(--text); white-space: nowrap; }
 .dlgPod::before, .dlgPod::after { content: ""; width: 26px; height: 1.5px; background: currentColor; }
 .prazdne .oko { width: 84px; height: 50px; color: var(--muted); margin-bottom: 6px; }
+
+/* ====================== HLAVIČKA (návrh F): logo · názov · o čo ide ====================== */
+.znacka { padding-left: 57px; }
+.logo .znak { width: 46px; height: 28px; }
+.logo span { font-size: 30px; }
+.popis { margin: -4px 4px 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.stavKarta { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; row-gap: 2px; padding: 10px 12px;
+  border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 12.5px; color: var(--text); }
+.stavKarta:empty { display: none; }
+.stavKarta .st1 { font-weight: 600; }
+.stavKarta .st2 { grid-column: 2; font-size: 11.5px; color: var(--muted); }
+.bodka { width: 7px; height: 7px; border-radius: 50%; background: #34c759; flex: none; display: inline-block; }
+.bodka.bezi { background: var(--accent); animation: pulz 1.2s ease-in-out infinite; }
+@keyframes pulz { 50% { opacity: .35; } }
+.oddelovac { height: 1px; background: var(--line); margin: 0 4px; }
+.infoStav { display: none; }
+.ucet .ucetText { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; min-width: 0; }
+.ucet .ucetPod { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.ucet .ucetSipka { margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; padding: 0 2px; }
+@media (min-width: 960px) {
+  .akcie .ucet { flex: 1; min-width: 0; }
+  .akcie .ucet .avatar { width: 32px; height: 32px; font-size: 14px; }
+}
+@media (max-width: 959px) {
+  .app { grid-template-areas: "znacka akcie" "popis popis" "obsah obsah"; }
+  .znacka { padding-left: 52px; } .logo .znak { width: 42px; height: 25px; } .logo span { font-size: 28px; }
+  .popis { grid-area: popis; margin: 8px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .stavKarta, .oddelovac { display: none !important; }
+  .ucet .ucetText, .ucet .ucetSipka { display: none; }
+  .infoStav { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .infoStav::before { content: "·"; color: var(--muted); }
+  .infoStav:empty { display: none; }
+}
 </style>
 </head>
 <body>
@@ -499,8 +532,10 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 <aside class="bok">
   <div class="znacka">
     <h1 class="logo" id="logo" title="Obnoviť stránku" role="button" tabindex="0"><svg class="znak" viewBox="0 0 200 120" aria-hidden="true"><defs><mask id="okoMaska"><rect width="200" height="120" fill="#fff"/><path d="M113 26C114.6 39 116 41.4 132 45C116 48.6 114.6 51 113 64C111.4 51 110 48.6 94 45C110 41.4 111.4 39 113 26Z" fill="#000"/></mask></defs><path d="M6 60C45 8 155 8 194 60C155 112 45 112 6 60Z" fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="miter" stroke-miterlimit="10"/><circle cx="100" cy="60" r="36" fill="currentColor" mask="url(#okoMaska)"/></svg><span>Ostrovid</span></h1>
-    <div class="sub" id="aktualizacia">Načítavam…</div>
   </div>
+  <p class="popis">Hlási nové jazdené, skladové a predvádzacie autá od autorizovaných predajcov.</p>
+  <div class="stavKarta" id="aktualizacia"></div>
+  <div class="oddelovac" aria-hidden="true"></div>
   <nav class="tabs" aria-label="Zoznamy áut">
     <button class="tab aktivny" data-tab="vsetky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16.5V13l1.8-4.6A2 2 0 0 1 7.7 7h8.6a2 2 0 0 1 1.9 1.4L20 13v3.5"/><path d="M3.5 16.5h17"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg><span class="t">Všetky</span><span class="pocet" id="pVsetky">0</span></button>
     <button class="tab" data-tab="nove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></svg><span class="t">Nové</span><span class="pocet" id="pNove">0</span></button>
@@ -524,7 +559,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   <div class="hornyPas">
     <div class="titul">
       <h2 id="nadpis">Všetky autá</h2>
-      <div class="info"><span id="infoText"></span><button class="kritBtn" id="kritBtn" type="button"></button></div>
+      <div class="info"><span id="infoText"></span><span class="infoStav" id="infoStav"></span><button class="kritBtn" id="kritBtn" type="button"></button></div>
     </div>
     <div class="nastroje" id="filtre">
       <label class="hladat-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="hladat" id="hladat" type="search" placeholder="Hľadať model, predajcu…" autocomplete="off" aria-label="Hľadať"></label>
@@ -686,14 +721,20 @@ function stavKontroly() {
 function popisAktualizacie() {
   if (!S.aktualizovane) return "";
   const s = stavKontroly();
-  let dalsia = "";
-  if (s && s.bezi) dalsia = `<span class="bezi"><span class="d">kontrolujem</span><span class="m">Kontrolujem</span> inzeráty…</span>`;
+  let druhy = "";
+  if (s && s.bezi) druhy = "Práve kontrolujem inzeráty…";
   else if (s) {
     const hm = `${Math.floor(s.t / 60)}:${String(s.t % 60).padStart(2, "0")}`;
-    dalsia = `<span class="dalsia"><span class="d">ďalšia</span><span class="m">Ďalšia kontrola</span> ${s.o <= 60 ? `o ${s.o} min` : s.k === 1 ? `zajtra o ${hm}` : `o ${hm}`}</span>`;
+    druhy = `Ďalšia kontrola ${s.o <= 60 ? `o ${s.o} min` : s.k === 1 ? `zajtra o ${hm}` : `o ${hm}`}`;
   }
-  return `Aktualizované ${esc(pred(S.aktualizovane))}${dalsia ? `<span class="sep"> · </span>` + dalsia : ""}`;
+  return `<span class="bodka${s && s.bezi ? " bezi" : ""}"></span><span class="st1">Aktualizované ${esc(pred(S.aktualizovane))}</span>${druhy ? `<span class="st2">${druhy}</span>` : ""}`;
 }
+function stavKratky() {
+  if (!S.aktualizovane) return "";
+  const s = stavKontroly();
+  return `<span class="bodka${s && s.bezi ? " bezi" : ""}"></span>${s && s.bezi ? "kontrolujem…" : "aktualizované " + esc(pred(S.aktualizovane))}`;
+}
+function nastavStav() { $("aktualizacia").innerHTML = popisAktualizacie(); $("infoStav").innerHTML = stavKratky(); }
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("vidno"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("vidno"), 2200); }
 // nové = Strážca ho našiel dnes (do polnoci zostáva v záložke Nové)
@@ -799,7 +840,7 @@ async function initFirebase() {
 function pripojOblubene() {
   const { D, db } = S.fb, u = S.user;
   const meno = u ? (u.displayName || u.email.split("@")[0]) : "";
-  $("ucetBtn").innerHTML = u ? `<span class="avatar">${esc(meno.slice(0, 1).toUpperCase())}</span><span class="meno">${esc(meno)}</span>` : `<span class="meno">Prihlásiť</span>`;
+  $("ucetBtn").innerHTML = u ? `<span class="avatar">${esc(meno.slice(0, 1).toUpperCase())}</span><span class="ucetText"><span class="meno">${esc(meno)}</span><span class="ucetPod">Účet a upozornenia</span></span><span class="ucetSipka" aria-hidden="true">›</span>` : `<span class="meno">Prihlásiť</span>`;
   $("ucetBtn").classList.toggle("odhlaseny", !u);
   $("ucetBtn").setAttribute("aria-label", u ? `Účet ${meno}` : "Prihlásiť");
   $("overenie").hidden = !(u && !u.emailVerified);
@@ -1232,7 +1273,7 @@ function vykresli() {
   $("pNove").textContent = nove.length; $("pNove").classList.toggle("nove", nove.length > 0);
   $("pObl").textContent = obl.length;
   $("pSklad").textContent = S.sklad.length;
-  $("aktualizacia").innerHTML = popisAktualizacie();
+  nastavStav();
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
   chipy();
   $("nadpis").textContent = { vsetky: "Všetky autá", nove: "Nové dnes", oblubene: "Obľúbené", sklad: "Skladové autá", vyradene: "Vyradené inzeráty" }[S.tab] || "Autá";
@@ -1381,7 +1422,7 @@ async function skusNoveData() {
   if (S.aktualizovane > predtym) { vykresli(); toast("Zoznam áut aktualizovaný"); }
 }
 setInterval(() => {
-  $("aktualizacia").innerHTML = popisAktualizacie();
+  nastavStav();
   const s = stavKontroly();
   if (s && s.bezi && document.visibilityState === "visible") skusNoveData();
 }, 30000);
