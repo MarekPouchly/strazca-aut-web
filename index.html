@@ -519,8 +519,8 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   .popis { grid-area: popis; margin: 8px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
   .stavKarta, .oddelovac { display: none !important; }
   .ucet .ucetText, .ucet .ucetSipka { display: none; }
-  .infoStav { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .infoStav::before { content: "·"; color: var(--muted); }
+  .titul .info { flex-wrap: wrap; row-gap: 4px; }
+  .infoStav { display: flex; align-items: center; gap: 7px; flex-basis: 100%; order: 3; white-space: nowrap; }   /* vlastný riadok pod počtom áut */
   .infoStav:empty { display: none; }
 }
 </style>
@@ -732,7 +732,10 @@ function popisAktualizacie() {
 function stavKratky() {
   if (!S.aktualizovane) return "";
   const s = stavKontroly();
-  return `<span class="bodka${s && s.bezi ? " bezi" : ""}"></span>${s && s.bezi ? "kontrolujem…" : "aktualizované " + esc(pred(S.aktualizovane))}`;
+  if (s && s.bezi) return `<span class="bodka bezi"></span>Práve kontrolujem inzeráty…`;
+  let dalsia = "";
+  if (s) { const hm = `${Math.floor(s.t / 60)}:${String(s.t % 60).padStart(2, "0")}`; dalsia = ` · ďalšia ${s.o <= 60 ? `o ${s.o} min` : s.k === 1 ? `zajtra o ${hm}` : `o ${hm}`}`; }
+  return `<span class="bodka"></span>Aktualizované ${esc(pred(S.aktualizovane))}${dalsia}`;
 }
 function nastavStav() { $("aktualizacia").innerHTML = popisAktualizacie(); $("infoStav").innerHTML = stavKratky(); }
 let toastT;
