@@ -26,7 +26,7 @@
   --accent: #1a5fb4; --accent-soft: #e8f0fb; --good: #13803d; --good-soft: #e6f5ec;
   --star: #f5a623; --danger: #b3261e; --chip: #eaedf0;
   --radius: 16px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
-  --overenie-bg: #fff4d6; --overenie-text: #6b4e00; --bok: #ffffff;
+  --overenie-bg: #fff4d6; --overenie-text: #6b4e00; --bok: #ffffff; --na-akcente: #ffffff;
   /* farby predajcov – dosť tmavé, aby sa dali čítať na bielej karte */
   --z-skodaplus: #2f7d1e; --z-dasweltauto: #1d4f91; --z-impa: #c8001a; --z-todos: #b30d29;
   --z-toyota: #c8091a; --z-skoda_sklad: #1f6f44; --z-vw_sklad: #2a5bc0;
@@ -38,7 +38,7 @@
     --bg: #111418; --card: #1b1f24; --text: #eef1f4; --muted: #9aa5b1; --line: #2b3138;
     --accent: #6ea8ff; --accent-soft: #1d2a3d; --good: #4cc27a; --good-soft: #17301f;
     --chip: #262c33; --shadow: none;
-    --overenie-bg: #3a2f12; --overenie-text: #ffd98a; --bok: #15191e;
+    --overenie-bg: #3a2f12; --overenie-text: #ffd98a; --bok: #15191e; --na-akcente: #0b1626;
     /* farby predajcov – zosvetlené, aby boli čitateľné na tmavej karte */
     --z-skodaplus: #78d25a; --z-dasweltauto: #8db6ff; --z-impa: #ff6b6b; --z-todos: #ff7a85;
     --z-toyota: #ff6b72; --z-skoda_sklad: #5fd398; --z-vw_sklad: #8fb2ff;
@@ -49,7 +49,7 @@
   --bg: #111418; --card: #1b1f24; --text: #eef1f4; --muted: #9aa5b1; --line: #2b3138;
   --accent: #6ea8ff; --accent-soft: #1d2a3d; --good: #4cc27a; --good-soft: #17301f;
   --chip: #262c33; --shadow: none;
-  --overenie-bg: #3a2f12; --overenie-text: #ffd98a; --bok: #15191e;
+  --overenie-bg: #3a2f12; --overenie-text: #ffd98a; --bok: #15191e; --na-akcente: #0b1626;
   --z-skodaplus: #78d25a; --z-dasweltauto: #8db6ff; --z-impa: #ff6b6b; --z-todos: #ff7a85;
   --z-toyota: #ff6b72; --z-skoda_sklad: #5fd398; --z-vw_sklad: #8fb2ff;
 }
@@ -142,7 +142,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .nastroje .chip { height: 42px; border-radius: 12px; display: flex; align-items: center; }
 .nastroje .chip.ikona { width: 42px; justify-content: center; padding: 0; }
 .filtrBtn { display: none !important; }
-.filtrBtn.zapnuty { background: var(--accent); border-color: var(--accent); color: #0b1626; font-weight: 700; }
+.filtrBtn.zapnuty { background: var(--accent); border-color: var(--accent); color: var(--na-akcente); font-weight: 700; }
 .zavoj { display: none; }
 .plavFiltre { display: none; }
 
@@ -200,8 +200,8 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
   body .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
   /* plávajúce tlačidlo filtrov – objaví sa, keď tlačidlá Model/Výbava odídu hore z obrazovky */
   .plavFiltre { display: grid; place-items: center; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 31;
-    width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--accent); color: #0b1626; cursor: pointer;
-    box-shadow: 0 6px 20px rgba(0,0,0,.35); transform: scale(.6); opacity: 0; pointer-events: none; transition: transform .2s, opacity .2s; }
+    width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--accent); cursor: pointer;
+    box-shadow: 0 4px 14px rgba(16,24,40,.16), 0 1px 3px rgba(16,24,40,.1); transform: scale(.6); opacity: 0; pointer-events: none; transition: transform .2s, opacity .2s; }
   .plavFiltre.vidno { transform: none; opacity: 1; pointer-events: auto; }
   .plavFiltre svg { width: 24px; height: 24px; }
   .plavFiltre .odznak { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
@@ -362,7 +362,21 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 .pristupy{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
 .pristupy li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--chip,#eef1f4);font-size:14px;word-break:break-all}
 .pristupy li button{border:0;background:none;color:#c0392b;font-weight:600;cursor:pointer;font:inherit;flex:none}
-.pridaj{display:flex;gap:8px;margin-bottom:14px}.pridaj input{flex:1;min-width:0}
+.pridaj{display:flex;gap:8px;margin-bottom:14px}.pridaj input{flex:1;min-width:0}.pridaj .btn{flex:none}
+/* okná na telefóne: kompaktné, prilepené k spodku obrazovky ako panel */
+@media (max-width: 640px) {
+  dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; max-height: 88vh; overflow-y: auto; }
+  .dlg { padding: 14px 16px calc(12px + env(safe-area-inset-bottom)); gap: 8px; }
+  .dlg::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: var(--line); align-self: center; margin-bottom: 2px; }
+  .dlg h2 { font-size: 18px; }
+  .dlg p { font-size: 13.5px; }
+  .dlg .podnadpis { font-size: 14px; margin: 8px 0 2px; }
+  .dlg .mensie { font-size: 12.5px; margin-bottom: 6px; }
+  .dlg input { padding: 10px 12px; }
+  .dlg .btn { padding: 10px 12px; font-size: 14.5px; }
+  .pristupy li { padding: 6px 10px; font-size: 13px; }
+  .pridaj { margin-bottom: 4px; }
+}
 .btn.maly{width:auto;padding:0 16px;margin:0}
 .btn.sedy{background:#5b6672}
 .ulozil{position:absolute;z-index:3;right:62px;top:18px;max-width:calc(100% - 80px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
