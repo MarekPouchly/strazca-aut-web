@@ -227,6 +227,9 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
   .panel-hlava b { font-size: 18px; margin-right: auto; }
   .panel-hlava button { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 15px; cursor: pointer; padding: 6px 2px; }
   .panel-zobraz { display: block; width: 100%; }
+  /* otvorené z tlačidla Model / Výbava / Prevodovka → len tá jedna časť */
+  .panel[data-jen] .sekcia:not(.jediny) { display: none; }
+  .panel[data-jen] .sekcia.jediny > h3 { display: none; }
   .riadky.modely .riadok.navyse { display: flex !important; } .rozbal { display: none; }
   .riadok { min-height: 44px; font-size: 15px; }
   .zavoj { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(8,10,14,.5); opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -587,7 +590,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
     <button class="tab" data-tab="sklad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3Z"/><path d="M7.5 20v-6h9v6M7.5 17h9"/></svg><span class="t">Skladové</span><span class="pocet" id="pSklad">0</span></button>
   </nav>
   <div class="panel" id="panel" aria-label="Filtre">
-    <div class="panel-hlava"><b>Filtre</b><button type="button" data-vsetko="1">Zrušiť</button><button type="button" id="panelHotovo">Hotovo</button></div>
+    <div class="panel-hlava"><b id="panelNadpis">Filtre</b><button type="button" data-vsetko="1">Zrušiť</button><button type="button" id="panelHotovo">Hotovo</button></div>
     <section class="sekcia" id="sekModel"><h3>Model<span id="modelZrus"></span></h3><div class="riadky modely" id="skupinyChips"></div></section>
     <section class="sekcia" id="sekVyb"><h3 title="Podľa výbavy uvedenej v inzeráte">Výbava</h3><div class="riadky" id="vybChips"></div></section>
     <section class="sekcia" id="sekPrev"><h3 title="Podľa prevodovky uvedenej v inzeráte">Prevodovka</h3><div class="riadky" id="prevChips"></div></section>
@@ -1412,12 +1415,18 @@ document.addEventListener("click", (e) => {
   else if (e.target.closest("[data-spat]")) prepniTab("vsetky");
 });
 // filtre na telefóne: panel vysúvaný zospodu
-const otvorPanel = (sekcia) => {
-  $("panel").classList.add("otvoreny"); $("zavoj").classList.add("vidno");
-  const el = $(sekcia); if (el) setTimeout(() => el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60);
+const NADPIS_PANELA = { sekModel: "Model", sekVyb: "Výbava", sekPrev: "Prevodovka" };
+const otvorPanel = (sekcia, jen = false) => {
+  const p = $("panel");
+  if (jen) p.dataset.jen = sekcia; else delete p.dataset.jen;
+  p.querySelectorAll(".sekcia").forEach((s) => s.classList.toggle("jediny", jen && s.id === sekcia));
+  $("panelNadpis").textContent = jen ? NADPIS_PANELA[sekcia] : "Filtre";
+  if (jen) p.scrollTop = 0;
+  p.classList.add("otvoreny"); $("zavoj").classList.add("vidno");
+  const el = $(sekcia); if (el && !jen) setTimeout(() => el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60);
 };
 const zavriPanel = () => { $("panel").classList.remove("otvoreny"); $("zavoj").classList.remove("vidno"); };
-$("btnModel").onclick = () => otvorPanel("sekModel");
+$("btnModel").onclick = () => otvorPanel("sekModel", true);
 $("plavFiltre").onclick = () => otvorPanel(S.skupiny.length || !VYBAVA.some((v) => S[ZAP[v.k]]) ? "sekModel" : "sekVyb");
 {
   let mimo = false;
@@ -1426,8 +1435,8 @@ $("plavFiltre").onclick = () => otvorPanel(S.skupiny.length || !VYBAVA.some((v) 
   new MutationObserver(obnov).observe($("panel"), { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(obnov).observe($("plavFiltre"), { attributes: true, attributeFilter: ["data-ziadne"] });
 }
-$("btnVyb").onclick = () => otvorPanel("sekVyb");
-$("btnPrev").onclick = () => otvorPanel("sekPrev");
+$("btnVyb").onclick = () => otvorPanel("sekVyb", true);
+$("btnPrev").onclick = () => otvorPanel("sekPrev", true);
 $("zavoj").onclick = zavriPanel;
 $("panelHotovo").onclick = zavriPanel;
 $("panelZobraz").onclick = () => { zavriPanel(); scrollTo({ top: 0, behavior: "smooth" }); };
@@ -1460,7 +1469,12 @@ document.querySelector(".tabs").onclick = (e) => {
 $("panel").onclick = (e) => {
   const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-vyb],[data-prev],[data-rozbal]"); if (!c) return;
   if ("rozbal" in c.dataset) { S.vsetkyModely = !S.vsetkyModely; vykresli(); return; }
-  if ("vsetko" in c.dataset) { S.skupiny = []; S.stranka = ""; S.prev = ""; VYBAVA.forEach((v) => { S[ZAP[v.k]] = false; }); }
+  if ("vsetko" in c.dataset) {   // v okne jedného filtra zruší len ten filter
+    const j = $("panel").dataset.jen;
+    if (!j || j === "sekModel") { S.skupiny = []; S.stranka = ""; }
+    if (!j || j === "sekVyb") VYBAVA.forEach((v) => { S[ZAP[v.k]] = false; });
+    if (!j || j === "sekPrev") S.prev = "";
+  }
   else if (c.dataset.prev) S.prev = S.prev === c.dataset.prev ? "" : c.dataset.prev;
   else if (c.dataset.vyb) S[ZAP[c.dataset.vyb]] = !S[ZAP[c.dataset.vyb]];
   else if ("skupina" in c.dataset) {   // ťuknutie pridá / odoberie model – dá sa vybrať viac naraz
