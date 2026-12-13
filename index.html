@@ -482,7 +482,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .uvodObsah { transition: opacity .22s ease; }
 .uvod.rozbal .uvodObsah { opacity: 0; }
 /* appka z plochy iPhonu: iOS rozmazáva pás pod stavovým riadkom – hlavičku posunúť nižšie, mimo neho */
-@media (max-width: 959px) { html.appka .app { padding-top: calc(34px + env(safe-area-inset-top)); } }
+@media (max-width: 959px) { html.appka .app { padding-top: calc(12px + env(safe-area-inset-top)); } }
 .uvodHviezda { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; transform-origin: 19px 19px; opacity: 0; pointer-events: none; }
 .uvod.rozbal .uvodHviezda { opacity: 1; }
 .uvod.prec { opacity: 0; pointer-events: none; }
@@ -514,9 +514,10 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   .akcie .ucet .avatar { width: 32px; height: 32px; font-size: 14px; }
 }
 @media (max-width: 959px) {
-  .app { grid-template-areas: "znacka akcie" "popis popis" "obsah obsah"; }
-  .znacka { padding-left: 52px; } .logo .znak { width: 42px; height: 25px; } .logo span { font-size: 28px; }
-  .popis { grid-area: popis; margin: 8px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  /* mobil: kompaktná hlavička, autá majú byť hneď hore */
+  .znacka { padding-left: 45px; } .logo .znak { width: 36px; height: 22px; } .logo span { font-size: 24px; }
+  .popis { display: none; }
+  .titul h2 { font-size: 30px !important; }
   .stavKarta, .oddelovac { display: none !important; }
   .ucet .ucetText, .ucet .ucetSipka { display: none; }
   .titul .info { flex-wrap: wrap; row-gap: 4px; }
