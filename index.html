@@ -166,6 +166,8 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .nastroje .chip { height: 42px; border-radius: 12px; display: flex; align-items: center; }
 .nastroje .chip.ikona { width: 42px; justify-content: center; padding: 0; }
 .filtrBtn { display: none !important; }
+.filtrRiadok, .zoradBox { display: contents; }
+.zoradBox svg { display: none; }
 .filtrBtn.zapnuty { background: var(--accent); border-color: var(--accent); color: var(--na-akcente); font-weight: 700; }
 .zavoj { display: none; }
 .plavFiltre { display: none; }
@@ -191,9 +193,17 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
   .hornyPas { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 14px; }
   .titul { flex: none; }
   .titul h2 { font-size: 30px; }
-  .nastroje { flex: none; flex-wrap: wrap; }
-  .hladat-box { flex: 1 1 100%; }
-  .nastroje .chip { height: 36px; border-radius: 999px; font-size: 13.5px; padding: 0 13px; }
+  /* 1. riadok: hľadanie + prepínač zobrazenia; 2. riadok: filtre a zoradenie (pri úzkom displeji sa posúva do boku) */
+  .nastroje { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+  .hladat-box { height: 40px; grid-column: 1; grid-row: 1; }
+  .zoradBox { grid-column: 2; grid-row: 1; position: relative; display: grid; place-items: center; width: 40px; height: 40px;
+    border: 1px solid var(--line); background: var(--card); border-radius: 12px; color: var(--text); }
+  .zoradBox svg { display: block; width: 19px; height: 19px; }
+  .zoradBox select.chip { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; padding: 0; }
+  .nastroje .chip.ikona#zobrazenie { grid-column: 3; grid-row: 1; width: 40px; height: 40px; border-radius: 12px; }
+  .filtrRiadok { grid-column: 1 / -1; display: flex; gap: 8px; }
+  .filtrRiadok > .chip { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nastroje .chip { height: 36px; border-radius: 999px; font-size: 13.5px; padding: 0 12px; }
   .nastroje .chip.ikona { width: 36px; }
   .filtrBtn { display: flex !important; }
   /* spodná lišta so záložkami */
@@ -598,16 +608,18 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
     </div>
     <div class="nastroje" id="filtre">
       <label class="hladat-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="hladat" id="hladat" type="search" placeholder="Hľadať model, predajcu…" autocomplete="off" aria-label="Hľadať"></label>
+      <div class="filtrRiadok">
       <button type="button" class="chip filtrBtn" id="btnModel">Model ▾</button>
       <button type="button" class="chip filtrBtn" id="btnVyb">Výbava ▾</button>
       <button type="button" class="chip filtrBtn" id="btnPrev">Prevodovka ▾</button>
-      <select class="chip" id="zoradit" aria-label="Zoradiť">
+      </div>
+      <label class="zoradBox" title="Zoradiť"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg><select class="chip" id="zoradit" aria-label="Zoradiť">
         <option value="najnovsie">Najnovšie</option>
         <option value="najlacnejsie">Najlacnejšie</option>
         <option value="najdrahsie">Najdrahšie</option>
         <option value="km">Najmenej km</option>
         <option value="rok">Najnovší ročník</option>
-      </select>
+      </select></label>
       <button class="chip ikona" id="zobrazenie" type="button" aria-label="Prepnúť zobrazenie"></button>
     </div>
   </div>
