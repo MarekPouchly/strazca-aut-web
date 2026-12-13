@@ -211,12 +211,13 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 /* ---------- zoznam ---------- */
 .info { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted);
   font-size: 14px; margin: 2px 2px 12px; }
-.kriteria { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 2px 14px; }
-.kriteria span { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line);
-  color: var(--muted); white-space: nowrap; }
+.kriteria { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 2px 14px; }
+.kriteria span { display: inline-flex; align-items: center; height: 26px; line-height: 1; font-size: 12.5px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.kriteria .odkaz { display: inline-flex; align-items: center; height: 26px; line-height: 1; padding: 0 6px; }
 .kriteria span.znacka { color: var(--text, inherit); font-weight: 600; }
 .kriteria span.bez { border-style: dashed; }
-.kriteria span.bez::before { content: "bez "; }
+.kriteria span.bez::before { content: "bez\00a0"; }
 .kriteria[hidden] { display: none; }
 .info button { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 0; }
 .mriezka { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
