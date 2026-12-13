@@ -1,4 +1,4 @@
-// Strážca áut – service worker: push upozornenia a červené číslo na ikone
+// Ostrovid – service worker: push upozornenia a červené číslo na ikone
 const ODZNAK = "./__odznak";
 
 async function citajOdznak() {
@@ -22,7 +22,7 @@ self.addEventListener("push", (e) => {
     const n = (await citajOdznak()) + (Number(d.pocet) || 0);
     await ulozOdznak(n);
     // Safari vyžaduje, aby každý push zobrazil notifikáciu
-    await self.registration.showNotification(d.title || "Strážca áut", {
+    await self.registration.showNotification(d.title || "Ostrovid", {
       body: d.body || "",
       tag: d.tag || "strazca",
       icon: "ikona-192.png",
