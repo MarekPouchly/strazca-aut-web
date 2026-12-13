@@ -298,6 +298,8 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .zoznam .karta { flex-direction: row; }
 .zoznam .fotobox { flex: 0 0 36%; max-width: 200px; }
 .zoznam .foto { aspect-ratio: auto; height: 100%; min-height: 122px; }
+.zoznam .foto img { position: absolute; inset: 0; }   /* výšku riadku určuje text, nie rozmer fotky (vysoké fotky nafukovali kartu) */
+.mriezka.zoznam { align-items: start; }   /* karta s poznámkou nenaťahuje susednú */
 .zoznam .telo { padding: 9px 11px 10px; gap: 2px; }
 .zoznam .riadok1 { font-size: 11px; } .zoznam .zdroj { font-size: 10px; }
 .zoznam .riadok1 .kedy { display: none; }
