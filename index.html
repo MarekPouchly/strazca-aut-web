@@ -524,6 +524,21 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   .infoStav { display: flex; align-items: center; gap: 7px; flex-basis: 100%; order: 3; white-space: nowrap; }   /* vlastný riadok pod počtom áut */
   .infoStav:empty { display: none; }
 }
+
+/* ---- zväčšenie fotky v zozname (ťuknutím na fotku) ---- */
+.zoznam .foto { z-index: 3; }
+.zoznam .foto:has(img) { cursor: zoom-in; }
+.zvacsenie { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0); transition: background .28s ease; touch-action: none; }
+.zvacsenie.otvorene { background: rgba(0,0,0,.9); }
+.zvacsenie > img { position: fixed; border-radius: 12px; object-fit: contain; transform-origin: 0 0; transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .25s ease; will-change: transform; }
+.zvPopis { position: fixed; left: 18px; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); color: #fff; opacity: 0; transition: opacity .25s ease;
+  display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.35; max-width: 640px; margin: 0 auto; }
+.zvacsenie.otvorene .zvPopis { opacity: 1; }
+.zvPopis b { font-size: 19px; }
+.zvPopis a { color: #8fb8ff; font-weight: 700; text-decoration: none; align-self: flex-start; padding: 6px 0; }
+.zvZavriet { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0;
+  background: rgba(255,255,255,.16); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .25s; }
+.zvacsenie.otvorene .zvZavriet { opacity: 1; }
 </style>
 </head>
 <body>
@@ -1415,6 +1430,57 @@ $("mriezka").onclick = (e) => {
   const a = aktualne || Object.values(S.obl).map((o) => o.auto).find((x) => x.k === k);
   if (a) prepniOblubene(aktualne || { ...a, prvy_krat: Date.parse(a.prvy_krat) || Date.now() });
 };
+// ťuknutie na fotku v zozname → fotka sa plynulo zväčší z miesta, kde je (zatvorenie: ťuknutie, potiahnutie dole, Esc)
+function otvorFotku(img) {
+  const karta = img.closest(".karta"), odkaz = karta && karta.querySelector(".nazov");
+  const cena = karta && karta.querySelector(".cena b");
+  const box = document.createElement("div");
+  box.className = "zvacsenie";
+  box.innerHTML = `<img alt=""><button class="zvZavriet" type="button" aria-label="Zavrieť">×</button>
+    <div class="zvPopis"><span>${odkaz ? esc(odkaz.textContent.trim()) : ""}</span>${cena ? `<b>${esc(cena.textContent)}</b>` : ""}${odkaz ? `<a href="${esc(odkaz.href)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>` : ""}</div>`;
+  const big = box.querySelector("img");
+  big.src = img.currentSrc || img.src;
+  document.body.append(box);
+  document.documentElement.style.overflow = "hidden";
+  const pomer = (img.naturalWidth && img.naturalHeight) ? img.naturalWidth / img.naturalHeight : 4 / 3;
+  const vw = innerWidth, vh = innerHeight, rezerva = 150;
+  let W = Math.min(vw - 24, 1100), H = W / pomer;
+  if (H > vh - rezerva * 2 + 60) { H = vh - rezerva * 2 + 60; W = H * pomer; }
+  const L = (vw - W) / 2, T = Math.max(60, (vh - H) / 2 - 30);
+  Object.assign(big.style, { left: L + "px", top: T + "px", width: W + "px", height: H + "px" });
+  const zMiesta = () => { const r = img.getBoundingClientRect(), s = Math.max(r.width / W, r.height / H);
+    return `translate(${r.left + r.width / 2 - s * W / 2 - L}px, ${r.top + r.height / 2 - s * H / 2 - T}px) scale(${s})`; };
+  big.style.transition = "none"; big.style.transform = zMiesta();
+  requestAnimationFrame(() => requestAnimationFrame(() => { big.style.transition = ""; big.style.transform = "none"; box.classList.add("otvorene"); }));
+  // ostrejšia verzia fotky, keď sa načíta
+  const o = img.dataset.o;
+  if (o) { const hi = new Image(); hi.referrerPolicy = "no-referrer"; hi.onload = () => { big.src = hi.src; }; hi.src = zmensena(o, Math.min(2000, Math.round(W * (devicePixelRatio || 1)))); }
+  let zatvara = false;
+  const zavri = () => {
+    if (zatvara) return; zatvara = true;
+    box.classList.remove("otvorene"); big.style.transform = zMiesta(); big.style.opacity = "0.4";
+    document.removeEventListener("keydown", esc_);
+    setTimeout(() => { box.remove(); document.documentElement.style.overflow = ""; }, 320);
+  };
+  const esc_ = (e) => { if (e.key === "Escape") zavri(); };
+  document.addEventListener("keydown", esc_);
+  box.addEventListener("click", (e) => { if (!e.target.closest("a")) zavri(); });
+  // potiahnutie prstom dole zatvorí
+  let y0 = null;
+  box.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; big.style.transition = "none"; }, { passive: true });
+  box.addEventListener("touchmove", (e) => { if (y0 == null) return; const d = Math.max(0, e.touches[0].clientY - y0);
+    big.style.transform = `translateY(${d}px)`; box.style.background = `rgba(0,0,0,${Math.max(0.3, 0.9 - d / 500)})`; }, { passive: true });
+  box.addEventListener("touchend", (e) => { if (y0 == null) return; const d = e.changedTouches[0].clientY - y0; y0 = null;
+    big.style.transition = ""; box.style.background = "";
+    if (d > 90) zavri(); else if (d > 8) big.style.transform = "none"; });
+}
+$("mriezka").addEventListener("click", (e) => {
+  if (S.zobrazenie !== "zoznam" || e.target.closest(".hviezda")) return;
+  const foto = e.target.closest(".foto"), img = foto && foto.querySelector("img");
+  if (!img) return;
+  e.preventDefault(); e.stopPropagation();
+  otvorFotku(img);
+});
 $("mriezka").addEventListener("change", (e) => { if (e.target.classList.contains("poznamka")) ulozPoznamku(e.target.dataset.k, e.target.value.trim()); });
 $("mriezka").addEventListener("input", (e) => { if (e.target.classList.contains("poznamka")) { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; } });
 setInterval(vykresli, 60000); // „pred X min“ sa priebežne aktualizuje
