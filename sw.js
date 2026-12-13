@@ -25,8 +25,8 @@ self.addEventListener("push", (e) => {
     await self.registration.showNotification(d.title || "Ostrovid", {
       body: d.body || "",
       tag: d.tag || "strazca",
-      icon: "ikona-192.png",
-      badge: "ikona-192.png",
+      icon: "ikona-192-v2.png",
+      badge: "ikona-192-v2.png",
       data: { url: d.url || "./#nove" },
     });
   })());

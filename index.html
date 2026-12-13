@@ -37,8 +37,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@800&family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="ikona-180.png">
-<link rel="icon" href="ikona-192.png">
+<link rel="apple-touch-icon" href="ikona-180-v2.png">
+<link rel="icon" href="ikona-192-v2.png">
 <style>
 :root {
   color-scheme: light;
@@ -466,11 +466,13 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 }
 
 /* ---- logo s podnadpisom: úvodná obrazovka appky, okno prihlásenia, prázdne „Nové“ ---- */
-.uvod { display: none; }
-html.appka .uvod { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; background: #0e0e10; color: #fff; transition: opacity .45s ease; }
+.uvod { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; background: #0e0e10; color: #fff; transition: opacity .45s ease; }
 .uvod svg { width: min(68vw, 340px); height: auto; }
+@media (min-width: 960px) { .uvod svg { width: 440px; } }
 .uvod.prec { opacity: 0; pointer-events: none; }
-.dlgLogo { display: block; width: 190px; height: auto; align-self: center; color: var(--text); margin: 2px 0 8px; }
+.dlgLogo { display: block; width: 190px; height: auto; align-self: center; color: var(--text); margin: 2px 0 0; }
+.dlgPod { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .28em; padding-left: .28em; color: var(--text); white-space: nowrap; }
+.dlgPod::before, .dlgPod::after { content: ""; width: 26px; height: 1.5px; background: currentColor; }
 .prazdne .oko { width: 84px; height: 50px; color: var(--muted); margin-bottom: 6px; }
 </style>
 </head>
@@ -532,7 +534,8 @@ html.appka .uvod { display: grid; place-items: center; position: fixed; inset: 0
 
 <dialog id="dlg">
   <form class="dlg" id="loginForm" method="dialog">
-    <svg class="dlgLogo" viewBox="0 0 520 288.4" role="img" aria-label="Ostrovid – jazdené, skladové, predvádzacie"><use href="#ovLockup"/></svg>
+    <svg class="dlgLogo" viewBox="0 0 520 246" role="img" aria-label="Ostrovid"><use href="#ovLockup" width="520" height="288.4"/></svg>
+    <div class="dlgPod" aria-hidden="true">JAZDENÉ ✦ SKLADOVÉ ✦ PREDVÁDZACIE</div>
     <h2 id="dlgNadpis" tabindex="-1" autofocus>Prihlásenie</h2>
     <p id="dlgPopis">Obľúbené môžu pridávať len ľudia, ktorým Marek povolil prístup. Vidieť ich môže každý. Prihlásiť sa treba na každom zariadení iba raz.</p>
     <div class="pozvanka" id="lPozvanka" hidden>🔒 Účet si môže vytvoriť len ten, koho Marek pozval. Ak chceš prístup, ozvi sa Marekovi – pridá tvoj e-mail.</div>
