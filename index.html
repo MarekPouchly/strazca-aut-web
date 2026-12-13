@@ -472,7 +472,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 /* ---- logo s podnadpisom: úvodná obrazovka appky, okno prihlásenia, prázdne „Nové“ ---- */
 .uvod { display: block; position: fixed; inset: 0; z-index: 100; background: #0e0e10; color: #fff; transition: opacity .45s ease; }
 .uvodObsah { display: flex; flex-direction: column; align-items: center; width: min(68vw, 340px);
-  position: absolute; left: 50%; top: 50%; top: calc(50svh - var(--uvodPosun, 0px)); transform: translate(-50%, -50%); }  /* stred viditeľnej časti (bez líšt Safari) */
+  position: absolute; left: 50%; top: 50%; top: calc(46svh - var(--uvodPosun, 0px)); transform: translate(-50%, -50%); }  /* optický stred viditeľnej časti (o kúsok vyššie ako geometrický) */
 @media (min-width: 960px) { .uvodObsah { width: 440px; } }
 .uvodOko { width: 44.2%; height: auto; transform-origin: 50% 50%; }
 .uvodText { width: 100%; height: auto; margin-top: 1.5%; transition: opacity .2s ease, transform .25s ease; }
@@ -481,6 +481,8 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 @keyframes zmurk { 0%, 100% { transform: scaleY(1); } 45%, 55% { transform: scaleY(.06); } }
 .uvodObsah { transition: opacity .22s ease; }
 .uvod.rozbal .uvodObsah { opacity: 0; }
+/* appka z plochy iPhonu: iOS rozmazáva pás pod stavovým riadkom – hlavičku posunúť nižšie, mimo neho */
+@media (max-width: 959px) { html.appka .app { padding-top: calc(34px + env(safe-area-inset-top)); } }
 .uvodHviezda { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; transform-origin: 19px 19px; opacity: 0; pointer-events: none; }
 .uvod.rozbal .uvodHviezda { opacity: 1; }
 .uvod.prec { opacity: 0; pointer-events: none; }
