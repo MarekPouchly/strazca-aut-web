@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ostrovid</title>
-<meta name="theme-color" content="#7f95a0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
 <script>
 // vzhľad: "auto" (podľa telefónu), "svetly" alebo "tmavy" – nastaviť ešte pred vykreslením, aby stránka nebliklo
@@ -26,15 +26,15 @@
 /* ===== OSTROVID – farby: svetlý = bridlicová + tmavomodrá, tmavý = čierna + biela ===== */
 :root {
   color-scheme: light;
-  --bg: #7f95a0; --card: #eef1f3; --text: #1b2142; --muted: #5a6479; --line: #d2d9de;
-  --accent: #1b2142; --accent-soft: #dde3ea; --good: #137a3b; --good-soft: #dff1e5;
-  --star: #e8a21a; --danger: #b3261e; --chip: #e2e7eb;
-  --radius: 10px; --shadow: 0 1px 2px rgba(16,24,40,.08);
-  --overenie-bg: #fff4d6; --overenie-text: #6b4e00; --bok: #1b2142; --na-akcente: #ffffff;
+  --bg: #f5f5f3; --card: #ffffff; --text: #0e0e10; --muted: #63676d; --line: #e3e3df;
+  --accent: #0e0e10; --accent-soft: #ededea; --good: #137a3b; --good-soft: #e3f3e8;
+  --star: #e8a21a; --danger: #b3261e; --chip: #efefec;
+  --radius: 10px; --shadow: 0 1px 2px rgba(16,24,40,.05);
+  --overenie-bg: #fff4d6; --overenie-text: #6b4e00; --bok: #ffffff; --na-akcente: #ffffff;
   /* text priamo na pozadí stránky */
-  --t0: #1b2142; --m0: #26304f; --l0: rgba(27,33,66,.35);
+  --t0: #0e0e10; --m0: #5c6066; --l0: #d4d4cf;
   /* bočný panel (na telefóne spodná lišta a panel filtrov) */
-  --b-text: #ffffff; --b-muted: #aeb8cf; --b-line: #303a6b; --b-chip: #262f5c; --b-soft: #2e3870; --b-accent: #c9d6e8; --b-card: #1b2142; --b-na: #1b2142;
+  --b-text: #0e0e10; --b-muted: #6b6f75; --b-line: #e3e3df; --b-chip: #f1f1ee; --b-soft: #ededea; --b-accent: #0e0e10; --b-card: #ffffff; --b-na: #ffffff;
   --z-skodaplus: #2f7d1e; --z-dasweltauto: #1d4f91; --z-impa: #c8001a; --z-todos: #b30d29;
   --z-toyota: #c8091a; --z-skoda_sklad: #1f6f44; --z-vw_sklad: #2a5bc0;
 }
@@ -440,7 +440,9 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .bok { --text: var(--b-text); --muted: var(--b-muted); --line: var(--b-line); --chip: var(--b-chip); --accent-soft: var(--b-soft);
   --accent: var(--b-accent); --card: var(--b-card); --na-akcente: var(--b-na); color: var(--text); }
 .logo { gap: 10px; }
-.logo .znak { filter: none; color: var(--text); }
+.logo .znak { filter: none; color: var(--text); width: 54px; height: 33px; }
+.znacka { padding-left: 64px; }
+@media (max-width: 959px) { .znacka { padding-left: 60px; } .logo .znak { width: 50px; height: 30px; } }
 .logo span { font-family: "Grenze Gotisch", serif; font-weight: 800; font-size: 30px; letter-spacing: 0; line-height: 1; }
 .znacka .sub { letter-spacing: .02em; }
 .znacka .sub .bezi { color: var(--accent); }
@@ -461,7 +463,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .hladat-box:focus-within, .hladat:focus { border-color: var(--text); }
 dialog { border-radius: 14px; }
 @media (min-width: 960px) {
-  .bok { border-right: 0; padding-top: 26px; }
+  .bok { border-right: 1px solid var(--b-line); padding-top: 26px; }
   .znacka { margin: 0 4px 6px; }
   .akcie { background: var(--b-chip); border-color: var(--b-line); }
   .bok .tab.aktivny { background: var(--b-soft); }
@@ -471,7 +473,7 @@ dialog { border-radius: 14px; }
   .znacka, .akcie { --text: var(--t0); --muted: var(--m0); --line: var(--l0); --card: transparent; --chip: transparent; --accent: var(--t0); --na-akcente: var(--bg);  color: var(--text); }
   .logo span { font-size: 28px; }
   .titul h2 { font-size: 40px; }
-  .tabs { background: color-mix(in srgb, var(--bok) 94%, transparent); border-top: 0; }
+  .tabs { background: color-mix(in srgb, var(--bok) 94%, transparent); border-top: 1px solid var(--b-line); }
   .tab .pocet { background: var(--b-chip); color: var(--b-muted); }
   .tab.aktivny { color: var(--b-text); }
   .tab.aktivny .pocet { background: var(--b-soft); color: var(--b-text); }
@@ -484,7 +486,7 @@ dialog { border-radius: 14px; }
 <div class="app">
 <aside class="bok">
   <div class="znacka">
-    <h1 class="logo" id="logo" title="Obnoviť stránku" role="button" tabindex="0"><svg class="znak" viewBox="0 0 300 300" aria-hidden="true"><defs><mask id="okoMaska"><rect width="300" height="300" fill="#fff"/><path transform="translate(62 97) scale(0.88)" d="M113 26C114.6 39 116 41.4 132 45C116 48.6 114.6 51 113 64C111.4 51 110 48.6 94 45C110 41.4 111.4 39 113 26Z" fill="#000"/></mask></defs><circle cx="150" cy="150" r="140" fill="none" stroke="currentColor" stroke-width="16"/><circle cx="150" cy="150" r="106" fill="none" stroke="currentColor" stroke-width="6"/><g transform="translate(62 97) scale(0.88)"><path d="M4 60C44 6 156 6 196 60C156 114 44 114 4 60Z" fill="none" stroke="currentColor" stroke-width="15" stroke-linejoin="miter" stroke-miterlimit="10"/></g><circle cx="150" cy="149.8" r="31.7" fill="currentColor" mask="url(#okoMaska)"/></svg><span>Ostrovid</span></h1>
+    <h1 class="logo" id="logo" title="Obnoviť stránku" role="button" tabindex="0"><svg class="znak" viewBox="0 0 200 120" aria-hidden="true"><defs><mask id="okoMaska"><rect width="200" height="120" fill="#fff"/><path d="M113 26C114.6 39 116 41.4 132 45C116 48.6 114.6 51 113 64C111.4 51 110 48.6 94 45C110 41.4 111.4 39 113 26Z" fill="#000"/></mask></defs><path d="M6 60C45 8 155 8 194 60C155 112 45 112 6 60Z" fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="miter" stroke-miterlimit="10"/><circle cx="100" cy="60" r="36" fill="currentColor" mask="url(#okoMaska)"/></svg><span>Ostrovid</span></h1>
     <div class="sub" id="aktualizacia">Načítavam…</div>
   </div>
   <nav class="tabs" aria-label="Zoznamy áut">
