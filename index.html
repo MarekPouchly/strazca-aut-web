@@ -542,8 +542,8 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 
 /* ---- zoznam na počítači: väčšie karty, fotka aj text ---- */
 @media (min-width: 960px) {
-  .mriezka.zoznam { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 14px; }
-  .zoznam .fotobox { flex-basis: 44%; max-width: 300px; }
+  .mriezka.zoznam { grid-template-columns: minmax(0, 1fr); gap: 14px; }   /* najviac 2 stĺpce – viac je preplnené */
+  .zoznam .fotobox { flex-basis: 44%; max-width: 320px; }
   .zoznam .foto { min-height: 165px; }
   .zoznam .telo { padding: 14px 16px; gap: 4px; }
   .zoznam .riadok1 { font-size: 12px; } .zoznam .zdroj { font-size: 11px; }
@@ -556,6 +556,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   .zoznam .hviezda { width: 38px; height: 38px; right: 8px; top: 8px; } .zoznam .hviezda svg { width: 21px; height: 21px; }
   .zoznam .stitok { font-size: 11.5px; padding: 3px 7px; }
 }
+@media (min-width: 1250px) { .mriezka.zoznam { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
