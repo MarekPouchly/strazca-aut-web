@@ -12,7 +12,11 @@
   var t = "auto"; try { t = localStorage.getItem("tema") || "auto"; } catch (e) {}
   document.documentElement.dataset.tema = t;
   // spustené z plochy telefónu ako appka → úvodná obrazovka s logom
-  try { if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) document.documentElement.classList.add("appka"); } catch (e) {}
+  try { if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+    document.documentElement.classList.add("appka");
+    // appka začína pod stavovým riadkom – logo posunúť hore, aby sedelo presne so štartovacím obrázkom (stred celej obrazovky)
+    document.documentElement.style.setProperty("--uvodPosun", Math.max(0, (screen.height - innerHeight) / 2) + "px");
+  } } catch (e) {}
 })();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -466,8 +470,9 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 }
 
 /* ---- logo s podnadpisom: úvodná obrazovka appky, okno prihlásenia, prázdne „Nové“ ---- */
-.uvod { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; background: #0e0e10; color: #fff; transition: opacity .45s ease; }
-.uvodObsah { display: flex; flex-direction: column; align-items: center; width: min(68vw, 340px); }
+.uvod { display: block; position: fixed; inset: 0; z-index: 100; background: #0e0e10; color: #fff; transition: opacity .45s ease; }
+.uvodObsah { display: flex; flex-direction: column; align-items: center; width: min(68vw, 340px);
+  position: absolute; left: 50%; top: 50%; top: calc(50svh - var(--uvodPosun, 0px)); transform: translate(-50%, -50%); }  /* stred viditeľnej časti (bez líšt Safari) */
 @media (min-width: 960px) { .uvodObsah { width: 440px; } }
 .uvodOko { width: 44.2%; height: auto; transform-origin: 50% 50%; }
 .uvodText { width: 100%; height: auto; margin-top: 1.5%; transition: opacity .2s ease, transform .25s ease; }
