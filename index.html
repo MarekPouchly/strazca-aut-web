@@ -377,10 +377,14 @@ const ZDROJE = {
 const $ = (id) => document.getElementById(id);
 const S = {
   auta: [], vyradene: [], sklad: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
-  skupina: "", stranka: "", obl: {}, user: null, fb: null,
+  skupiny: [], stranka: "", obl: {}, user: null, fb: null,
 };
-const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupina: S.skupina, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant }));
+const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant }));
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
+// modely sa dajú vybrať viaceré naraz (staršie uložené voľby mali len jeden)
+if (!Array.isArray(S.skupiny)) S.skupiny = S.skupina ? [S.skupina] : [];
+delete S.skupina;
+const vSkupine = (a) => !S.skupiny.length || !a.skupina || S.skupiny.includes(a.skupina);
 
 // ======================================================================
 //  POMOCNÉ
@@ -843,7 +847,7 @@ function karta(a, obl, vyradene = false) {
 function filtruj(zoznam, ajFiltre = true) {
   const q = S.hladat.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   let r = zoznam.filter((a) =>
-    (!ajFiltre || ((!S.skupina || !a.skupina || a.skupina === S.skupina) && (!S.stranka || a.site === S.stranka) && (S.tab === "vyradene" || VYBAVA.every((v) => !S[ZAP[v.k]] || a[v.k] === "ano")))) &&
+    (!ajFiltre || (vSkupine(a) && (!S.stranka || a.site === S.stranka) && (S.tab === "vyradene" || VYBAVA.every((v) => !S[ZAP[v.k]] || a[v.k] === "ano")))) &&
     (!q || (a.title + " " + (a.dealer || "")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
   const zor = {
     najnovsie: (a, b) => (b.prvy_krat || 0) - (a.prvy_krat || 0),
@@ -861,13 +865,13 @@ function chipy() {
   const pocty = {};
   zdroj.forEach((a) => { if (a.skupina) pocty[a.skupina] = (pocty[a.skupina] || 0) + 1; });
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
-  if (S.skupina && !pocty[S.skupina] && zdroj.length) S.skupina = "";
+  if (zdroj.length) S.skupiny = S.skupiny.filter((x) => pocty[x]);
   S.stranka = "";
-  const vsetko = `<button class="chip${!S.skupina ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
+  const vsetko = `<button class="chip${!S.skupiny.length ? " aktivny" : ""}" data-vsetko="1">Všetko</button>`;
   // chipy výbavy – počet zohľadňuje zvolený model aj druhý chip výbavy
   const zap = ZAP;
   const skloChip = S.tab === "vyradene" ? "" : VYBAVA.map((v) => {
-    const n = zdroj.filter((a) => a[v.k] === "ano" && (!S.skupina || a.skupina === S.skupina)
+    const n = zdroj.filter((a) => a[v.k] === "ano" && vSkupine(a)
       && VYBAVA.every((w) => w.k === v.k || !S[zap[w.k]] || a[w.k] === "ano")).length;
     if (!n && !S[zap[v.k]]) return "";
     return ` <button class="chip ${v.k}chip${S[zap[v.k]] ? " aktivny" : ""}" data-vyb="${v.k}" title="Len autá, pri ktorých predajca uvádza ${v.tip}">${v.chip} <span class="cpocet">${n}</span></button>`;
@@ -876,7 +880,7 @@ function chipy() {
   $("vybChips").innerHTML = skloChip ? `<span class="vyb-nadpis" title="Podľa výbavy uvedenej v inzeráte; sklo, sedadlá a volant = vyhrievané">Výbava</span>` + skloChip : "";
   $("vybChips").hidden = !skloChip || S.tab === "oblubene";
   $("skupinyChips").innerHTML = vsetko + (skupiny.length > 1 ? " " + skupiny
-    .map((v) => `<button class="chip${S.skupina === v ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)} <span class="cpocet">${pocty[v]}</span></button>`).join(" ") : "");
+    .map((v) => `<button class="chip${S.skupiny.includes(v) ? " aktivny" : ""}" data-skupina="${esc(v)}">${esc(v)} <span class="cpocet">${pocty[v]}</span></button>`).join(" ") : "");
   $("strankyChips").innerHTML = "";
   document.querySelector(".chipy .oddel").hidden = true;
 }
@@ -968,7 +972,7 @@ $("zobrazenie").onclick = () => { S.zobrazenie = S.zobrazenie === "zoznam" ? "mr
 $("logo").onclick = () => { scrollTo({ top: 0 }); location.reload(); };
 $("logo").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); location.reload(); } };
 $("kritBtn").onclick = () => { S.krit = !S.krit; ulozVolby(); vykresli(); };
-const prepniTab = (t) => { if (t !== S.tab) { S.skupina = ""; S.stranka = ""; ulozVolby(); } S.tab = t; vykresli(); scrollTo({ top: 0 }); };
+const prepniTab = (t) => { if (t !== S.tab) { S.skupiny = []; S.stranka = ""; ulozVolby(); } S.tab = t; vykresli(); scrollTo({ top: 0 }); };
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-vyradene]")) prepniTab("vyradene");
   else if (e.target.closest("[data-spat]")) prepniTab("vsetky");
@@ -994,14 +998,17 @@ document.addEventListener("click", (e) => {
 }
 document.querySelector(".tabs").onclick = (e) => {
   const t = e.target.closest(".tab"); if (!t) return;
-  if (t.dataset.tab !== S.tab) { S.skupina = ""; S.stranka = ""; ulozVolby(); }
+  if (t.dataset.tab !== S.tab) { S.skupiny = []; S.stranka = ""; ulozVolby(); }
   S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 });
 };
 $("filtre").onclick = (e) => {
   const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-vyb]"); if (!c) return;
-  if ("vsetko" in c.dataset) { S.skupina = ""; S.stranka = ""; }
+  if ("vsetko" in c.dataset) { S.skupiny = []; S.stranka = ""; }
   else if (c.dataset.vyb) S[ZAP[c.dataset.vyb]] = !S[ZAP[c.dataset.vyb]];
-  else if ("skupina" in c.dataset) S.skupina = S.skupina === c.dataset.skupina ? "" : c.dataset.skupina;
+  else if ("skupina" in c.dataset) {   // ťuknutie pridá / odoberie model – dá sa vybrať viac naraz
+    const v = c.dataset.skupina;
+    S.skupiny = S.skupiny.includes(v) ? S.skupiny.filter((x) => x !== v) : [...S.skupiny, v];
+  }
   else S.stranka = S.stranka === c.dataset.stranka ? "" : c.dataset.stranka;
   ulozVolby(); vykresli();
 };
@@ -1039,12 +1046,12 @@ document.addEventListener("visibilitychange", () => {
 // ======================================================================
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW", e));
 const tabZOdkazu = (u) => { const m = /#(nove|sklad)$/.exec(u || ""); return m && m[1]; };
-if (tabZOdkazu(location.hash)) { S.tab = tabZOdkazu(location.hash); S.skupina = ""; S.stranka = ""; history.replaceState(null, "", location.pathname + location.search); }
+if (tabZOdkazu(location.hash)) { S.tab = tabZOdkazu(location.hash); S.skupiny = []; S.stranka = ""; history.replaceState(null, "", location.pathname + location.search); }
 vynulujOdznak();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") vynulujOdznak(); });
 navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (e) => {
   const t = e.data && e.data.typ === "otvor" && tabZOdkazu(e.data.url);
-  if (t) { S.tab = t; S.skupina = ""; S.stranka = ""; vykresli(); scrollTo({ top: 0 }); }
+  if (t) { S.tab = t; S.skupiny = []; S.stranka = ""; vykresli(); scrollTo({ top: 0 }); }
 });
 try { await nacitajAuta(); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
 vykresli();
