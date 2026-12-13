@@ -123,6 +123,8 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .riadok .vik svg { width: 14px; height: 14px; }
 .riadok.vyb.aktivny { background: var(--accent-soft); }
 .riadok.vyb.aktivny .pocet { color: var(--text); }
+.riadok.ziadne { opacity: .38; cursor: default; } .riadok.ziadne .vik { filter: grayscale(1); }
+@media (hover: hover) { .riadok.ziadne:hover { background: none; } }
 .riadky.modely:not(.rozbalene) .riadok.navyse { display: none; }
 .rozbal { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13px; cursor: pointer; padding: 6px 10px; text-align: left; }
 
@@ -753,6 +755,18 @@ $("overitZnova").onclick = async () => {
   catch (e) { toast(chybaText(e)); }
 };
 $("lZavriet").onclick = () => $("dlg").close();
+// každé okno (prihlásenie, účet, potvrdenie) sa dá zavrieť ťuknutím mimo neho
+document.querySelectorAll("dialog").forEach((d) => {
+  let dole = null;
+  d.addEventListener("pointerdown", (e) => { dole = e.target; });
+  d.addEventListener("click", (e) => {
+    if (e.target !== d || dole !== d) return;   // ťuknutie aj pustenie mimo obsahu okna (nie ťahanie z poľa)
+    const r = d.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+    const ev = new Event("cancel", { cancelable: true }); d.dispatchEvent(ev);
+    if (!ev.defaultPrevented) d.close();
+  });
+});
 $("loginForm").onsubmit = async (ev) => {
   ev.preventDefault();
   const { A, auth } = S.fb, email = $("lEmail").value.trim(), heslo = $("lHeslo").value;
@@ -1031,9 +1045,9 @@ function chipy() {
   const vyb = S.tab === "vyradene" ? "" : VYBAVA.map((v) => {
     const n = zdroj.filter((a) => a[v.k] === "ano" && vSkupine(a)
       && VYBAVA.every((w) => w.k === v.k || !S[ZAP[w.k]] || a[w.k] === "ano")).length;
-    if (!n && !S[ZAP[v.k]]) return "";
     const zap = !!S[ZAP[v.k]];
-    return `<button type="button" class="riadok vyb${zap ? " aktivny" : ""}" data-vyb="${v.k}" aria-pressed="${zap}" title="Len autá, pri ktorých predajca uvádza ${v.tip}"><span class="vik ${v.trieda}">${v.text}</span>${VYB_NAZOV[v.k]}<span class="pocet">${n}</span></button>`;
+    const ziadne = !n && !zap;   // žiadne auto v aktuálnom výbere ju nemá – riadok ostane, len stmavne
+    return `<button type="button" class="riadok vyb${zap ? " aktivny" : ""}${ziadne ? " ziadne" : ""}" data-vyb="${v.k}" aria-pressed="${zap}"${ziadne ? " disabled" : ""} title="Len autá, pri ktorých predajca uvádza ${v.tip}"><span class="vik ${v.trieda}">${v.text}</span>${VYB_NAZOV[v.k]}<span class="pocet">${n}</span></button>`;
   }).join("");
   $("vybChips").innerHTML = vyb;
   $("sekVyb").hidden = !vyb || S.tab === "oblubene";
@@ -1153,6 +1167,26 @@ $("zavoj").onclick = zavriPanel;
 $("panelHotovo").onclick = zavriPanel;
 $("panelZobraz").onclick = () => { zavriPanel(); scrollTo({ top: 0, behavior: "smooth" }); };
 addEventListener("keydown", (e) => { if (e.key === "Escape") zavriPanel(); });
+// potiahnutím panela nadol sa zavrie (ako na iPhone); ťahať sa dá, keď je zoznam vyrolovaný navrch
+{
+  const p = $("panel"); let y0 = null, dy = 0;
+  p.addEventListener("touchstart", (e) => {
+    if (!p.classList.contains("otvoreny") || (p.scrollTop > 0 && e.touches[0].clientY - p.getBoundingClientRect().top > 60)) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0;
+  }, { passive: true });
+  p.addEventListener("touchmove", (e) => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0) { if (e.cancelable) e.preventDefault(); p.style.transition = "none"; p.style.transform = `translateY(${dy}px)`; }
+    else if (dy < -10) { y0 = null; p.style.transform = ""; p.style.transition = ""; }
+  }, { passive: false });
+  p.addEventListener("touchend", () => {
+    if (y0 === null) return;
+    p.style.transition = ""; p.style.transform = "";
+    if (dy > 90) zavriPanel();
+    y0 = null; dy = 0;
+  });
+}
 document.querySelector(".tabs").onclick = (e) => {
   const t = e.target.closest(".tab"); if (!t) return;
   if (t.dataset.tab !== S.tab) { S.skupiny = []; S.stranka = ""; ulozVolby(); }
