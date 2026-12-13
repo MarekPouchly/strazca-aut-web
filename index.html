@@ -321,6 +321,11 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .zoznam .stitky { left: 6px; top: 6px; gap: 4px; } .zoznam .stitok { font-size: 10.5px; padding: 2px 6px; }
 .zoznam .predane { font-size: 12px; letter-spacing: 1px; padding: 3px 8px; border-width: 2px; }
 .zoznam .poznamka { font-size: 13px; padding: 5px 8px; min-height: 30px; margin-top: 4px; }
+/* v zozname mimo záložky Obľúbené: obľúbené auto nesmie byť vyššie ako ostatné –
+   „★ meno“ ide do pravého horného rohu a prázdne pole poznámky sa skryje (písať sa dá v Obľúbených) */
+.zoznam .telo { position: relative; }
+.mriezka.zoznam:not(.vOblubenych) .uloz-txt { position: absolute; top: 9px; right: 11px; font-size: 11.5px; }
+.mriezka.zoznam:not(.vOblubenych) .poznamka:placeholder-shown { display: none; }
 .zoznam .foto .bez { font-size: 12px; }
 /* ---- spodok zoznamu, prepínač zobrazenia, kritériá ---- */
 .spodok { text-align: center; padding: 22px 0 4px; }
@@ -1157,6 +1162,7 @@ function vykresli() {
   $("panelZobraz").textContent = `Zobraziť: ${info}`;
   kriteria();
   $("mriezka").classList.toggle("zoznam", S.zobrazenie === "zoznam");
+  $("mriezka").classList.toggle("vOblubenych", S.tab === "oblubene");
   $("zobrazenie").innerHTML = S.zobrazenie === "zoznam" ? IKONA_MRIEZKA : IKONA_ZOZNAM;
   $("zobrazenie").setAttribute("aria-label", S.zobrazenie === "zoznam" ? "Zobraziť ako mriežku" : "Zobraziť ako zoznam");
   $("spodok").innerHTML = S.tab === "vyradene"
