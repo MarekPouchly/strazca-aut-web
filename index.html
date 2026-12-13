@@ -144,6 +144,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .filtrBtn { display: none !important; }
 .filtrBtn.zapnuty { background: var(--accent); border-color: var(--accent); color: #0b1626; font-weight: 700; }
 .zavoj { display: none; }
+.plavFiltre { display: none; }
 
 @media (min-width: 960px) {
   .app { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; }
@@ -197,6 +198,14 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
   .zavoj { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(8,10,14,.5); opacity: 0; pointer-events: none; transition: opacity .25s; }
   .zavoj.vidno { opacity: 1; pointer-events: auto; }
   body .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  /* plávajúce tlačidlo filtrov – objaví sa, keď tlačidlá Model/Výbava odídu hore z obrazovky */
+  .plavFiltre { display: grid; place-items: center; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 31;
+    width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--accent); color: #0b1626; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.35); transform: scale(.6); opacity: 0; pointer-events: none; transition: transform .2s, opacity .2s; }
+  .plavFiltre.vidno { transform: none; opacity: 1; pointer-events: auto; }
+  .plavFiltre svg { width: 24px; height: 24px; }
+  .plavFiltre .odznak { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+    background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--bg); }
 }
 
 /* ---------- zoznam ---------- */
@@ -397,6 +406,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
   </div>
 </aside>
 <div class="zavoj" id="zavoj"></div>
+<button type="button" class="plavFiltre" id="plavFiltre" aria-label="Filtre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="odznak" id="plavPocet" hidden></span></button>
 <main class="obsah">
   <div class="hornyPas">
     <div class="titul">
@@ -1062,6 +1072,9 @@ function chipy() {
   $("btnVyb").textContent = nVyb ? `Výbava · ${nVyb} ▾` : "Výbava ▾";
   $("btnVyb").classList.toggle("zapnuty", nVyb > 0);
   $("btnVyb").hidden = $("sekVyb").hidden;
+  const nFiltrov = S.skupiny.length + nVyb;
+  $("plavPocet").textContent = nFiltrov; $("plavPocet").hidden = !nFiltrov;
+  $("plavFiltre").dataset.ziadne = $("btnModel").hidden && $("btnVyb").hidden ? "1" : "";
 }
 
 // kritériá, podľa ktorých Strážca vyberá autá (musia sedieť so strazca.py / sklad.py)
@@ -1164,6 +1177,14 @@ const otvorPanel = (sekcia) => {
 };
 const zavriPanel = () => { $("panel").classList.remove("otvoreny"); $("zavoj").classList.remove("vidno"); };
 $("btnModel").onclick = () => otvorPanel("sekModel");
+$("plavFiltre").onclick = () => otvorPanel(S.skupiny.length || !VYBAVA.some((v) => S[ZAP[v.k]]) ? "sekModel" : "sekVyb");
+{
+  let mimo = false;
+  const obnov = () => $("plavFiltre").classList.toggle("vidno", mimo && !$("plavFiltre").dataset.ziadne && !$("panel").classList.contains("otvoreny"));
+  new IntersectionObserver(([z]) => { mimo = !z.isIntersecting && z.boundingClientRect.top < 0; obnov(); }).observe($("filtre"));
+  new MutationObserver(obnov).observe($("panel"), { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(obnov).observe($("plavFiltre"), { attributes: true, attributeFilter: ["data-ziadne"] });
+}
 $("btnVyb").onclick = () => otvorPanel("sekVyb");
 $("zavoj").onclick = zavriPanel;
 $("panelHotovo").onclick = zavriPanel;
