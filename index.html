@@ -681,7 +681,7 @@ function udaje(a) {
 // predajca bez právnej formy, PSČ a opakovaní
 function predajca(d) {
   d = d || "";
-  if (/^Todos/i.test(d)) return "Todos";
+  if (/^Todos\s*(\(|$)/i.test(d)) return "Todos";   // bez pobočky (len kategórie)
   if (/najbližšieho partnera/i.test(d)) return "u ktoréhokoľvek predajcu";
   d = d.replace(/,?\s*(spol\.?\s*s\.?\s*r\.?\s*o\.?|s\.\s?r\.\s?o\.?|a\.\s?s\.)/gi, " ").replace(/\b\d{3}\s?\d{2}\b/g, " ")
     .replace(/\s*,\s*/g, ", ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
@@ -827,8 +827,10 @@ $("lZavriet").onclick = () => $("dlg").close();
 document.querySelectorAll("dialog").forEach((d) => {
   let dole = null;
   d.addEventListener("pointerdown", (e) => { dole = e.target; });
-  d.addEventListener("click", (e) => {
+  // pointerup namiesto click: Safari na iPhone na pozadí okna „click“ neposiela
+  d.addEventListener("pointerup", (e) => {
     if (e.target !== d || dole !== d) return;   // ťuknutie aj pustenie mimo obsahu okna (nie ťahanie z poľa)
+    dole = null;
     const r = d.getBoundingClientRect();
     if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
     const ev = new Event("cancel", { cancelable: true }); d.dispatchEvent(ev);
@@ -1172,8 +1174,11 @@ function vykresli() {
     {
       // v obľúbených platí len vyhľadávanie – filtre predajcu/skupiny by obľúbené autá nečakane schovali
       // predané autá idú na koniec, inak od naposledy uloženého
-      const zobraz = obl.filter(({ a }) => filtruj([a], false).length)
-        .sort((x, y) => (!!x.o.zmizlo - !!y.o.zmizlo) || (y.o.cas || 0) - (x.o.cas || 0));
+      // zoradenie podľa výberu (cena, km, ročník); „Najnovšie“ = naposledy uložené
+      const poradie = new Map(filtruj(obl.map(({ a }) => a), false).map((a, i) => [a, i]));
+      const zobraz = obl.filter(({ a }) => poradie.has(a))
+        .sort((x, y) => (!!x.o.zmizlo - !!y.o.zmizlo) ||
+          (S.zoradit === "najnovsie" ? (y.o.cas || 0) - (x.o.cas || 0) : poradie.get(x.a) - poradie.get(y.a)));
       info = `${zobraz.length} obľúbených`;
       html = zobraz.map(({ a, o }) => karta(a, o)).join("") ||
         `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.${S.moze ? "<br>Ťuknite na hviezdičku pri aute." : ""}</div>`;
