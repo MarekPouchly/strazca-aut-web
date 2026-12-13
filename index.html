@@ -472,9 +472,9 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .uvodOko { width: 44.2%; height: auto; transform-origin: 50% 50%; }
 .uvodText { width: 100%; height: auto; margin-top: 1.5%; transition: opacity .2s ease, transform .25s ease; }
 /* odchod: žmurknutie, potom sa hviezda zo zrenice roztiahne cez celú obrazovku (JS kreslí otvor v tvare hviezdy) */
-.uvod.zmurk .uvodOko { animation: zmurk .19s ease-in-out; }
+.uvod.zmurk .uvodOko { animation: zmurk .22s ease-in-out; }
 @keyframes zmurk { 0%, 100% { transform: scaleY(1); } 45%, 55% { transform: scaleY(.06); } }
-.uvodObsah { transition: opacity .16s ease; }
+.uvodObsah { transition: opacity .22s ease; }
 .uvod.rozbal .uvodObsah { opacity: 0; }
 .uvodHviezda { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; transform-origin: 19px 19px; opacity: 0; pointer-events: none; }
 .uvod.rozbal .uvodHviezda { opacity: 1; }
@@ -1396,43 +1396,37 @@ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (
 });
 try { await nacitajAuta(); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
 vykresli();
-// úvodná obrazovka: oko žmurkne, hviezda zo zrenice sa oddelí a ako planéta sa rúti oblúkom doprava a späť
-// za ľavý okraj – cestou rýchlo rastie a cez ňu sa ukazuje stránka (celé max. 0,7 s)
+// úvodná obrazovka: oko žmurkne, biela hviezda zo zrenice sa oddelí a ako približujúca sa planéta
+// preletí oblúkom doprava a späť cez ľavý okraj preč; čierne pozadie pritom zmizne a ukáže sa stránka
 function odchodUvodu() {
   const u = $("uvod"); if (!u) return;
   const koniec = () => u.remove();
-  const ide = !matchMedia("(prefers-reduced-motion: reduce)").matches && window.CSS && CSS.supports("clip-path", 'path(evenodd, "M0 0H1V1H0Z")');
-  if (!ide) { u.classList.add("prec"); setTimeout(koniec, 400); return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { u.classList.add("prec"); setTimeout(koniec, 400); return; }
   u.classList.add("zmurk");
   setTimeout(() => {
     const r = u.querySelector(".uvodOko").getBoundingClientRect(), hv = u.querySelector(".uvodHviezda");
     const k0 = r.width / 200, cx = r.left + 113 * k0, cy = r.top + 45 * k0;
     const W = innerWidth, H = innerHeight;
-    const R = { x: W * 0.88, y: Math.min(cy + H * 0.14, H * 0.85) }, L = { x: -W * 0.2, y: Math.min(cy + H * 0.18, H * 0.9) };
+    const kKoniec = Math.max(W, H) * 1.6 / 38;                 // na konci je hviezda väčšia ako obrazovka
+    const R = { x: W * 0.88, y: Math.min(cy + H * 0.14, H * 0.85) }, L = { x: -19 * kKoniec * 1.05, y: Math.min(cy + H * 0.18, H * 0.9) };
     const A = [[cx, cy], [cx + W * 0.3, cy - H * 0.02], [R.x, R.y - H * 0.07], [R.x, R.y]];
-    const Bc = [[R.x, R.y], [R.x, R.y + H * 0.06], [W * 0.5, L.y], [L.x, L.y]];
+    const Bc = [[R.x, R.y], [R.x, R.y + H * 0.06], [W * 0.4, L.y], [L.x, L.y]];
     const bez = (q, t) => { const m = 1 - t; return [0, 1].map((i) => m*m*m*q[0][i] + 3*m*m*t*q[1][i] + 3*m*t*t*q[2][i] + t*t*t*q[3][i]); };
-    const kKoniec = Math.hypot(W - L.x, Math.max(L.y, H - L.y)) / 6;    // pás hviezdy (~7 j.) prekryje celú obrazovku
-    const B = [[0,-19],[1.6,-6],[3,-3.6],[19,0],[3,3.6],[1.6,6],[0,19],[-1.6,6],[-3,3.6],[-19,0],[-3,-3.6],[-1.6,-6],[0,-19]];
-    const T = 500, t0 = performance.now();
+    const T = 1000, t0 = performance.now();
     const krok = (t) => {
       const p = Math.min(1, (t - t0) / T);
       const e = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);            // poloha po dráhe
-      const [x, y] = e < 0.35 ? bez(A, e / 0.35) : bez(Bc, (e - 0.35) / 0.65);
-      const g = Math.pow(p, 1.7), k = k0 * Math.pow(kKoniec / k0, g);    // rast: stále rýchlejší
-      const uhol = p * 200, a = uhol * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-      hv.style.transform = `translate(${x}px, ${y}px) rotate(${uhol}deg) scale(${k})`;
-      hv.style.opacity = Math.max(0, 1 - p * 3);                          // biela hviezda prejde do „okna“ na stránku
-      const b = B.map(([bx, by]) => `${(x + k * (bx * c - by * s)).toFixed(1)} ${(y + k * (bx * s + by * c)).toFixed(1)}`);
-      let d = `M0 0H${W}V${H}H0Z M${b[0]}`;
-      for (let i = 1; i < 13; i += 3) d += `C${b[i]} ${b[i + 1]} ${b[i + 2]}`;
-      u.style.clipPath = `path(evenodd, "${d}Z")`;
+      const [x, y] = e < 0.3 ? bez(A, e / 0.3) : bez(Bc, (e - 0.3) / 0.7);
+      const k = k0 * Math.pow(kKoniec / k0, Math.pow(p, 1.25));            // rast: stále rýchlejší
+      hv.style.transform = `translate(${x}px, ${y}px) rotate(${p * 200}deg) scale(${k})`;
+      const z = Math.min(1, Math.max(0, (p - 0.35) / 0.45));              // pozadie mizne v druhej polovici letu
+      u.style.backgroundColor = `rgba(14, 14, 16, ${1 - z * z * (3 - 2 * z)})`;
       if (p < 1) requestAnimationFrame(krok); else koniec();
     };
     hv.style.transform = `translate(${cx}px, ${cy}px) scale(${k0})`;
     u.classList.add("rozbal");
     requestAnimationFrame(krok);
-  }, 190);
+  }, 220);
 }
 setTimeout(odchodUvodu, Math.max(0, 450 - performance.now()));
 initFirebase().catch((e) => { console.error(e); $("ucetBtn").hidden = true; });
