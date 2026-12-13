@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ostrovid</title>
-<meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
 <script>
 // vzhľad: "auto" (podľa telefónu), "svetly" alebo "tmavy" – nastaviť ešte pred vykreslením, aby stránka nebliklo
 (function () {
@@ -23,42 +23,36 @@
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" href="ikona-192.png">
 <style>
-/* ===== OSTROVID – farby: svetlý = bridlicová + tmavomodrá, tmavý = čierna + biela ===== */
 :root {
   color-scheme: light;
-  --bg: #f5f5f3; --card: #ffffff; --text: #0e0e10; --muted: #63676d; --line: #e3e3df;
-  --accent: #0e0e10; --accent-soft: #ededea; --good: #137a3b; --good-soft: #e3f3e8;
-  --star: #e8a21a; --danger: #b3261e; --chip: #efefec;
-  --radius: 10px; --shadow: 0 1px 2px rgba(16,24,40,.05);
+  --bg: #f4f6f8; --card: #fff; --text: #14181d; --muted: #66717d; --line: #e3e7eb;
+  --accent: #1a5fb4; --accent-soft: #e8f0fb; --good: #13803d; --good-soft: #e6f5ec;
+  --star: #f5a623; --danger: #b3261e; --chip: #eaedf0;
+  --radius: 16px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
   --overenie-bg: #fff4d6; --overenie-text: #6b4e00; --bok: #ffffff; --na-akcente: #ffffff;
-  /* text priamo na pozadí stránky */
-  --t0: #0e0e10; --m0: #5c6066; --l0: #d4d4cf;
-  /* bočný panel (na telefóne spodná lišta a panel filtrov) */
-  --b-text: #0e0e10; --b-muted: #6b6f75; --b-line: #e3e3df; --b-chip: #f1f1ee; --b-soft: #ededea; --b-accent: #0e0e10; --b-card: #ffffff; --b-na: #ffffff;
+  /* farby predajcov – dosť tmavé, aby sa dali čítať na bielej karte */
   --z-skodaplus: #2f7d1e; --z-dasweltauto: #1d4f91; --z-impa: #c8001a; --z-todos: #b30d29;
   --z-toyota: #c8091a; --z-skoda_sklad: #1f6f44; --z-vw_sklad: #2a5bc0;
 }
+/* tmavé farby: buď podľa telefónu (auto), alebo natvrdo zvolený tmavý režim */
 @media (prefers-color-scheme: dark) {
   :root[data-tema="auto"] {
     color-scheme: dark;
-    --bg: #0e0e10; --card: #18191d; --text: #f2f3f5; --muted: #9aa6ad; --line: #2a2c31;
-    --accent: #b9c8d0; --accent-soft: #23282d; --good: #4cc27a; --good-soft: #17301f;
-    --chip: #222428; --shadow: none;
-    --overenie-bg: #3a2f12; --overenie-text: #ffd98a; --bok: #121316; --na-akcente: #0e0e10;
-    --t0: #f2f3f5; --m0: #9aa6ad; --l0: #33363c;
-    --b-text: #f2f3f5; --b-muted: #9aa6ad; --b-line: #26282d; --b-chip: #1f2125; --b-soft: #23282d; --b-accent: #b9c8d0; --b-card: #16171a; --b-na: #0e0e10;
+    --bg: #111418; --card: #1b1f24; --text: #eef1f4; --muted: #9aa5b1; --line: #2b3138;
+    --accent: #6ea8ff; --accent-soft: #1d2a3d; --good: #4cc27a; --good-soft: #17301f;
+    --chip: #262c33; --shadow: none;
+    --overenie-bg: #3a2f12; --overenie-text: #ffd98a; --bok: #15191e; --na-akcente: #0b1626;
+    /* farby predajcov – zosvetlené, aby boli čitateľné na tmavej karte */
     --z-skodaplus: #78d25a; --z-dasweltauto: #8db6ff; --z-impa: #ff6b6b; --z-todos: #ff7a85;
     --z-toyota: #ff6b72; --z-skoda_sklad: #5fd398; --z-vw_sklad: #8fb2ff;
   }
 }
 :root[data-tema="tmavy"] {
   color-scheme: dark;
-  --bg: #0e0e10; --card: #18191d; --text: #f2f3f5; --muted: #9aa6ad; --line: #2a2c31;
-  --accent: #b9c8d0; --accent-soft: #23282d; --good: #4cc27a; --good-soft: #17301f;
-  --chip: #222428; --shadow: none;
-  --overenie-bg: #3a2f12; --overenie-text: #ffd98a; --bok: #121316; --na-akcente: #0e0e10;
-  --t0: #f2f3f5; --m0: #9aa6ad; --l0: #33363c;
-  --b-text: #f2f3f5; --b-muted: #9aa6ad; --b-line: #26282d; --b-chip: #1f2125; --b-soft: #23282d; --b-accent: #b9c8d0; --b-card: #16171a; --b-na: #0e0e10;
+  --bg: #111418; --card: #1b1f24; --text: #eef1f4; --muted: #9aa5b1; --line: #2b3138;
+  --accent: #6ea8ff; --accent-soft: #1d2a3d; --good: #4cc27a; --good-soft: #17301f;
+  --chip: #262c33; --shadow: none;
+  --overenie-bg: #3a2f12; --overenie-text: #ffd98a; --bok: #15191e; --na-akcente: #0b1626;
   --z-skodaplus: #78d25a; --z-dasweltauto: #8db6ff; --z-impa: #ff6b6b; --z-todos: #ff7a85;
   --z-toyota: #ff6b72; --z-skoda_sklad: #5fd398; --z-vw_sklad: #8fb2ff;
 }
@@ -100,7 +94,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .akcie { display: flex; align-items: center; gap: 8px; }
 .ucet { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
   padding: 4px 12px 4px 4px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 36px; }
-.ucet .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--na-akcente); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.ucet .avatar { width: 28px; height: 28px; border-radius: 50%; background: #2f6be0; color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
 .ucet.odhlaseny { padding: 7px 14px; }
 
 .tabs { display: flex; flex-direction: column; gap: 2px; }
@@ -110,7 +104,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .tab .pocet { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); }
 .tab.aktivny { background: var(--accent-soft); color: var(--text); }
 .tab.aktivny svg, .tab.aktivny .pocet { color: var(--accent); }
-.tab .pocet.nove { background: var(--accent); color: var(--na-akcente); border-radius: 999px; padding: 1px 7px; }
+.tab .pocet.nove { background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 7px; }
 @media (hover: hover) { .tab:not(.aktivny):hover { background: var(--chip); color: var(--text); } }
 
 .panel { display: flex; flex-direction: column; gap: 18px; }
@@ -249,7 +243,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .stitky { position: absolute; z-index: 2; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
 .stitok { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 9px; background: rgba(0,0,0,.62); color: #fff;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.stitok.novy { background: var(--t0); color: var(--bg); }
+.stitok.novy { background: var(--accent); }
 .stitok.lacnejsie { background: var(--good); }
 .stitok.prec { background: var(--danger); }
 /* výbava z inzerátu (vyhrievané čelné sklo, ťažné) – vľavo dole na fotke */
@@ -308,7 +302,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .poznamka { position: relative; z-index: 3; width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 10px;
   font-size: 14px; resize: none; min-height: 38px; }
 .tlacidla { margin-top: auto; padding-top: 8px; display: flex; gap: 8px; }
-.btn { flex: 1; text-align: center; text-decoration: none; background: var(--accent); color: var(--na-akcente); font-weight: 700;
+.btn { flex: 1; text-align: center; text-decoration: none; background: var(--accent); color: #fff; font-weight: 700;
   font-size: 15px; border-radius: 11px; padding: 11px 12px; border: 0; cursor: pointer; }
 .btn.sekundarny { background: var(--chip); color: var(--text); flex: 0 0 auto; }
 
@@ -382,7 +376,7 @@ dialog::backdrop { background: rgba(10,14,20,.45); backdrop-filter: blur(3px); }
 /* ---- okno Účet: kompaktný zoznam nastavení ---- */
 .ucetDlg { gap: 14px; }
 .ucetHlava { display: flex; align-items: center; gap: 12px; }
-.avatar.velky { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--accent); color: var(--na-akcente); display: grid; place-items: center; font-size: 18px; font-weight: 700; }
+.avatar.velky { width: 44px; height: 44px; flex: none; border-radius: 50%; background: #2f6be0; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
 .ucetMeno { flex: 1; min-width: 0; }
 .ucetMeno h2 { font-size: 18px; }
 .ucetMeno p { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -436,49 +430,22 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .logo b { font-weight: 500; color: var(--accent); margin-left: 6px; }
 @media (max-width: 959px) { .znacka { padding-left: 46px; } .logo .znak { width: 38px; height: 38px; } }
 
-/* ====================== OSTROVID – vzhľad ====================== */
-.bok { --text: var(--b-text); --muted: var(--b-muted); --line: var(--b-line); --chip: var(--b-chip); --accent-soft: var(--b-soft);
-  --accent: var(--b-accent); --card: var(--b-card); --na-akcente: var(--b-na); color: var(--text); }
+/* ====================== OSTROVID – logo a písmo (farby ostávajú pôvodné) ====================== */
 .logo { gap: 10px; }
 .logo .znak { filter: none; color: var(--text); width: 54px; height: 33px; }
 .znacka { padding-left: 64px; }
-@media (max-width: 959px) { .znacka { padding-left: 60px; } .logo .znak { width: 50px; height: 30px; } }
 .logo span { font-family: "Grenze Gotisch", serif; font-weight: 800; font-size: 30px; letter-spacing: 0; line-height: 1; }
-.znacka .sub { letter-spacing: .02em; }
-.znacka .sub .bezi { color: var(--accent); }
 .sekcia h3 { letter-spacing: .22em; font-weight: 800; }
 .tab { font-weight: 700; letter-spacing: .01em; }
 .titul h2 { font-family: "Grenze Gotisch", serif; font-weight: 800; font-size: 46px; letter-spacing: 0; line-height: 1; }
-.titul .info, .info { color: var(--m0); }
-.info button, .titul .info .kritBtn, .spodok button, .spodok .odkaz { color: var(--t0); text-decoration: underline; text-underline-offset: 3px; }
-.kriteria span { color: var(--t0); border-color: var(--l0); font-weight: 600; letter-spacing: .02em; }
-.kriteria .odkaz { color: var(--t0); }
-.prazdne { color: var(--t0); }
 .zdroj { letter-spacing: .14em; }
 .nazov { letter-spacing: -.01em; }
 .cena b { font-weight: 800; }
-.btn { border-radius: 8px; letter-spacing: .03em; }
-.chip, .hladat-box, .nastroje .chip { border-radius: 8px; }
-.chip.aktivny { background: var(--accent); color: var(--na-akcente); border-color: var(--accent); }
-.hladat-box:focus-within, .hladat:focus { border-color: var(--text); }
-dialog { border-radius: 14px; }
-@media (min-width: 960px) {
-  .bok { border-right: 1px solid var(--b-line); padding-top: 26px; }
-  .znacka { margin: 0 4px 6px; }
-  .akcie { background: var(--b-chip); border-color: var(--b-line); }
-  .bok .tab.aktivny { background: var(--b-soft); }
-}
+.btn { letter-spacing: .03em; }
 @media (max-width: 959px) {
-  /* na telefóne je logo a účet priamo na pozadí stránky */
-  .znacka, .akcie { --text: var(--t0); --muted: var(--m0); --line: var(--l0); --card: transparent; --chip: transparent; --accent: var(--t0); --na-akcente: var(--bg);  color: var(--text); }
+  .znacka { padding-left: 60px; } .logo .znak { width: 50px; height: 30px; }
   .logo span { font-size: 28px; }
   .titul h2 { font-size: 40px; }
-  .tabs { background: color-mix(in srgb, var(--bok) 94%, transparent); border-top: 1px solid var(--b-line); }
-  .tab .pocet { background: var(--b-chip); color: var(--b-muted); }
-  .tab.aktivny { color: var(--b-text); }
-  .tab.aktivny .pocet { background: var(--b-soft); color: var(--b-text); }
-  .panel { border-radius: 16px 16px 0 0; }
-  .plavFiltre { background: var(--card); color: var(--text); border-color: var(--line); }
 }
 </style>
 </head>
