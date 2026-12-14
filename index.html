@@ -381,8 +381,8 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .prazdne .velke { font-size: 40px; margin-bottom: 8px; }
 
 /* ---------- report kontrol ---------- */
-.stavKarta, .infoStav { cursor: pointer; }
-.stavKarta:hover { border-color: var(--accent); }
+.spravca .stavKarta, .spravca .infoStav { cursor: pointer; }   /* report kontrol vidí len správca */
+.spravca .stavKarta:hover { border-color: var(--accent); }
 .report { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; overscroll-behavior: contain;
   opacity: 0; transform: translateY(12px); transition: opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1); }
 .report.otvoreny { opacity: 1; transform: none; }
@@ -1091,6 +1091,7 @@ function pripojOblubene() {
   $("ucetBtn").setAttribute("aria-label", u ? `Účet ${meno}` : "Prihlásiť");
   $("overenie").hidden = !(u && !u.emailVerified);
   S.moze = false;
+  document.documentElement.classList.toggle("spravca", jeSpravca());
   if (u && u.emailVerified) zistiPravo(u, true);
   vykresli();
 }
@@ -1831,7 +1832,10 @@ function rpVykresli() {
   // najnovšia kontrola s udalosťou je rozbalená
   const prva = o.querySelector(".rpK:not(.prazdna)"); if (prva && RP.rozsah === 1) prva.open = true;
 }
+// report kontrol je len pre správcu (Marek)
+const jeSpravca = () => !!(S.user && S.user.emailVerified && (S.user.email || "").toLowerCase() === SPRAVCA);
 async function otvorReport() {
+  if (!jeSpravca()) return;
   const r = $("report");
   if (!r.hidden) return;
   r.hidden = false; requestAnimationFrame(() => r.classList.add("otvoreny"));
