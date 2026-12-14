@@ -780,6 +780,47 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   .zoznam .stitok { font-size: 11.5px; padding: 3px 7px; }
 }
 @media (min-width: 1250px) { .mriezka.zoznam { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ======================================================================
+   TYPOGRAFIA A MEDZERY – jednotné pravidlá pre všetky veľkosti obrazovky
+   písmo: bežný text 15 px, sekundárny 13 px, drobný 12 px; VEĽKÉ PÍSMENÁ s rozostupom min. 11 px
+   medzery: násobky 4 px; okraje obsahu 16 px telefón, 24 px tablet; ťukacie plochy min. 40 px
+   ====================================================================== */
+.rpTab th, .rpOsa { font-size: 11px; }
+.rpKpi .l { font-size: 11px; }
+.stavKarta .st2 { font-size: 12px; }
+.dsBox .lbl, .dsParam small { font-size: 11px; }
+@media (max-width: 959px) {
+  .app { padding-left: 16px; padding-right: 16px; }
+  .tema { width: 40px; height: 40px; }
+  .akcie .ucet { padding: 4px; } .akcie .ucet .avatar { width: 32px; height: 32px; font-size: 14px; }
+  .nastroje .chip { height: 40px; } .nastroje .chip.ikona { width: 40px; }
+  .nastroje .predObd button { height: 36px; }
+  /* odkazy pod nadpisom (Kritériá, Štatistika) – väčšia plocha na ťuknutie bez zmeny vzhľadu */
+  .info .kritBtn { padding-top: 10px; padding-bottom: 10px; margin-top: -10px; margin-bottom: -10px; }
+  .tab .pocet { font-size: 11px; }
+  .zoznam .zdroj { font-size: 11px; } .zoznam .riadok1 { font-size: 12px; }
+  .zoznam .spec { font-size: 13px; } .zoznam .kde { font-size: 13px; }
+  .zoznam .stitok { font-size: 11px; padding: 3px 7px; }
+  .rpKpi .l { font-size: 10.5px; letter-spacing: .03em; }
+}
+@media (min-width: 600px) and (max-width: 959px) {
+  .app { padding-left: 24px; padding-right: 24px; }
+  .rpObal { padding-left: 24px; padding-right: 24px; }
+}
+@media (max-width: 359px) {   /* najmenšie telefóny (iPhone SE 1. gen.) */
+  .app { padding-left: 12px; padding-right: 12px; }
+  .titul h2 { font-size: 26px; }
+  .filtrRiadok > .chip { font-size: 13px; padding: 0 6px; }
+}
+
+.dsArch .kratky { display: none; }
+@media (max-width: 860px) { .dsArch .dlhy { display: none; } .dsArch .kratky { display: inline; } }
+@media (max-width: 400px) { .dsParam b { font-size: 14px; } .dsParam div { padding: 9px 10px; } }
+
+.dsParam b { white-space: nowrap; }
+@media (max-width: 400px) { .dlgPod { letter-spacing: .14em; padding-left: .14em; gap: 6px; font-size: 10.5px; } .dlgPod::before, .dlgPod::after { width: 14px; } }
+@media (max-width: 359px) { .rpTab th, .rpTab td { padding-left: 4px; padding-right: 4px; } .rpTab { font-size: 12px; } .rpDet { padding-left: 10px; padding-right: 10px; } .dsParam b { font-size: 13px; } .dlgPod::before, .dlgPod::after { display: none; } }
 </style>
 </head>
 <body>
@@ -868,7 +909,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 </section>
 <section class="report" id="detStr" hidden aria-label="Predané auto">
   <div class="dsObal">
-    <div class="dsLista"><button type="button" class="rpSpat" id="dsSpat" aria-label="Späť">‹</button><span class="dsKde">Predané a stiahnuté</span><span class="dsArch">Archív Ostrovidu · inzerát už nie je zverejnený</span></div>
+    <div class="dsLista"><button type="button" class="rpSpat" id="dsSpat" aria-label="Späť">‹</button><span class="dsKde">Predané a stiahnuté</span><span class="dsArch"><span class="dlhy">Archív Ostrovidu · inzerát už nie je zverejnený</span><span class="kratky">Archív</span></span></div>
     <div id="dsObsah"></div>
   </div>
 </section>
@@ -1978,7 +2019,7 @@ function rpVykresli() {
     }
   }
   const max = Math.max(1, ...stlpce.map((c) => Math.max(c.n, c.z)));
-  const krok = Math.ceil(stlpce.length / 8);
+  const krok = Math.ceil(stlpce.length / (innerWidth < 500 ? 4 : innerWidth < 800 ? 6 : 8));   // popisy osi sa nesmú prekrývať
   const graf = `<div class="rpBox"><h3>${RP.rozsah === 1 ? "Nové inzeráty po kontrolách" : "Nové inzeráty po dňoch"}<span class="rpLeg"><b style="background:var(--accent)"></b>vo filtri<b style="background:color-mix(in srgb, var(--muted) 55%, transparent)"></b>vyradené<b style="background:#e8913f"></b>zmizli</span></h3>
     ${stlpce.length ? `<div class="rpGraf">${stlpce.map((c) => `<div class="st" title="${esc(c.o)}: ${c.n} nových, ${c.f} vo filtri, ${c.z} zmizlo"><div class="s" style="height:${c.n ? Math.max(4, c.n / max * 100) : 2}%">${c.n ? `<i class="vf" style="flex:${c.f}"></i><i class="vy" style="flex:${c.n - c.f}"></i>` : ""}</div>${c.z ? `<div class="zm" style="height:${Math.max(4, c.z / max * 100)}%"></div>` : ""}</div>`).join("")}</div>
     <div class="rpOsa">${stlpce.map((c, i) => `<span>${i % krok === 0 ? esc(c.o) : ""}</span>`).join("")}</div>` : `<div class="rpPozn">Dnes ešte neprebehla žiadna kontrola.</div>`}</div>`;
