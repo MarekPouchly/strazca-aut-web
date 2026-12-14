@@ -576,7 +576,6 @@ select.chip {
   html.appka .app { padding-top: calc(12px + env(safe-area-inset-top)); }
   .popis { display: none; }
   .stavKarta, .oddelovac { display: none !important; }
-  .ucet .ucetText, .ucet .ucetSipka { display: none; }
   .titul .info { flex-wrap: wrap; row-gap: 4px; }
   /* vlastný riadok pod počtom áut */
   .infoStav:empty { display: none; }
@@ -1526,6 +1525,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .ucet .ucetText { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; min-width: 0; }
 .ucet .ucetPod { font-size: var(--fs-drobne); font-weight: 500; color: var(--muted); }
 .ucet .ucetSipka { margin-left: auto; color: var(--muted); font-size: var(--fs-nadpis-sekcie); line-height: 1; padding: 0 2px; }
+@media (max-width: 959px) { .ucet .ucetText, .ucet .ucetSipka { display: none; } }   /* telefón: len kruh s písmenom */
 @media (max-width: 959px) {
   /* mobil: kompaktná hlavička, autá majú byť hneď hore */
   .infoStav { display: flex; align-items: center; gap: 8px; flex-basis: 100%; order: 3; white-space: nowrap; }
