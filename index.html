@@ -466,6 +466,22 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
   .rpGraf { height: 90px; }
 }
 
+/* ---------- výbava predaného auta (z archívu) ---------- */
+.detailBtn { position: relative; z-index: 3; align-self: flex-start; margin-top: 4px; border: 1px solid var(--line); background: var(--bg); color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; cursor: pointer; }
+.karta.zmiznute .detailBtn { opacity: 1; }
+#dlgDetail { width: min(620px, calc(100% - 32px)); max-height: 86vh; overflow-y: auto; }
+.detDlg { gap: 10px; }
+.detHlava { display: flex; align-items: flex-start; gap: 10px; }
+.detHlava h2 { flex: 1; font-size: 19px; line-height: 1.25; }
+.detZavri { border: 0; background: var(--chip); color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; flex: none; }
+.detFoto { width: 100%; border-radius: 12px; display: block; background: var(--chip); }
+.detInfo { font-size: 13.5px; color: var(--muted); }
+.detZoz { margin: 0; padding: 0 0 0 18px; font-size: 14px; line-height: 1.45; columns: 2 240px; column-gap: 24px; }
+.detZoz li { break-inside: avoid; margin-bottom: 3px; }
+.detZoz li.hl { font-weight: 700; }
+.detPozn { font-size: 12px; color: var(--muted); }
+@media (max-width: 640px) { #dlgDetail { width: 100%; max-height: 90vh; } .detZoz { columns: 1; } }
+
 /* ---------- prihlásenie ---------- */
 dialog { border: 0; border-radius: 20px; padding: 0; width: min(420px, calc(100% - 32px)); background: var(--card); color: var(--text);
   box-shadow: 0 20px 60px rgba(0,0,0,.3); }
@@ -736,6 +752,12 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
     <div id="rpObsah"></div>
   </div>
 </section>
+<dialog id="dlgDetail" aria-labelledby="detNadpis">
+  <div class="dlg detDlg">
+    <div class="detHlava"><h2 id="detNadpis" tabindex="-1"></h2><button type="button" class="detZavri" id="detZavri" aria-label="Zavrieť">×</button></div>
+    <div id="detObsah"></div>
+  </div>
+</dialog>
 <dialog id="dlg">
   <form class="dlg" id="loginForm" method="dialog">
     <svg class="dlgLogo" viewBox="0 0 520 246" role="img" aria-label="Ostrovid"><use href="#ovLockup" width="520" height="288.4"/></svg>
@@ -1328,7 +1350,7 @@ function karta(a, obl, vyradene = false) {
     !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(a.cena_povodna - a.price)}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
   ].join("");
-  const foto = a.img ? `<img src="${esc(zmensena(a.img, 600))}" srcset="${esc(zmensena(a.img, 300))} 300w, ${esc(zmensena(a.img, 600))} 600w, ${esc(zmensena(a.img, 900))} 900w"
+  const foto = a.predane && a.foto ? `<img src="${esc(a.foto)}" alt="" loading="lazy" onerror="this.remove()">` : a.img ? `<img src="${esc(zmensena(a.img, 600))}" srcset="${esc(zmensena(a.img, 300))} 300w, ${esc(zmensena(a.img, 600))} 600w, ${esc(zmensena(a.img, 900))} 900w"
     sizes="${S.zobrazenie === "zoznam" ? "(max-width: 640px) 36vw, 200px" : "(max-width: 640px) 100vw, 380px"}" data-o="${esc(a.img)}"
     alt="" loading="lazy" referrerpolicy="no-referrer" onerror="nahradnaFotka(this)">` : "";
   const u = udaje(a), sklad = /_sklad$/.test(a.site);
@@ -1352,6 +1374,7 @@ function karta(a, obl, vyradene = false) {
       <div class="kde">${esc(predajca(a.dealer) || z.nazov)}</div>
       ${jeObl && !vyradene ? `<div class="uloz-txt">★ ${esc(obl.pridal || "")}</div>` : ""}
       ${zmizlo ? `<div class="kde${predaneTxt ? " predInfo" : ""}">${predaneTxt ? esc(predaneTxt) : "Pôvodný inzerát už nemusí fungovať"}</div>` : ""}
+      ${a.predane && a.detail ? `<button type="button" class="detailBtn" data-detail="${esc(a.k)}">Výbava a popis z inzerátu ›</button>` : ""}
       ${jeObl ? `${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
           : (obl.poznamka ? `<div class="pridal">📝 ${esc(obl.poznamka)}</div>` : "")}` : ""}
     </div>
@@ -1536,6 +1559,28 @@ $("zobrazenie").onclick = () => { S.zobrazenie = S.zobrazenie === "zoznam" ? "mr
 $("logo").onclick = () => { scrollTo({ top: 0 }); location.reload(); };
 $("logo").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); location.reload(); } };
 $("kritBtn").onclick = () => { S.krit = !S.krit; ulozVolby(); vykresli(); };
+// výbava a popis predaného auta – uložené v archíve, keď bolo auto ešte v ponuke
+let DETAILY = null;
+const ZVYRAZNIT = /vyhrievan|vyhřívan|ťažn|tažn|kamera|navig|led|matrix|adaptívn|tempomat|panor|webasto|nezávisl|kúren|keyless|el\. (?:ovl|nastav)|kožen|virtual/i;
+async function otvorDetail(k) {
+  const a = S.predane.find((x) => x.k === k); if (!a) return;
+  const u = udaje(a);
+  $("detNadpis").textContent = u.nadpis + (u.vyb ? " " + u.vyb : "");
+  const d = $("dlgDetail");
+  $("detObsah").innerHTML = `<div class="detPozn">Načítavam…</div>`;
+  d.showModal();
+  try { DETAILY = DETAILY || await (await fetch("predane_detail.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" })).json(); } catch { DETAILY = {}; }
+  const riadky = (DETAILY[k] || []).filter((t) => t !== a.title);
+  const z = ZDROJE[a.site] || { nazov: a.site };
+  const info = [z.nazov, predajca(a.dealer), a.year, a.km != null ? km(a.km) : "", a.price ? eur(a.price) : ""].filter(Boolean).join(" · ");
+  $("detObsah").innerHTML = `${a.foto ? `<img class="detFoto" src="${esc(a.foto)}" alt="" onerror="this.remove()">` : ""}
+    <div class="detInfo">${esc(info)}<br>${esc(`Predané ${pred(a.predane)}${a.prvy_krat ? ` · v ponuke ${dniVPonuke(a)}` : ""}`)}</div>
+    ${riadky.length ? `<ul class="detZoz">${riadky.map((t) => `<li${ZVYRAZNIT.test(t) ? ` class="hl"` : ""}>${esc(t)}</li>`).join("")}</ul>`
+      : `<div class="detPozn">Výbava sa pre toto auto neuložila.</div>`}
+    <div class="detPozn">Uložené z inzerátu predajcu, kým bol ešte zverejnený.</div>`;
+}
+$("mriezka").addEventListener("click", (e) => { const b = e.target.closest("[data-detail]"); if (b) { e.preventDefault(); e.stopPropagation(); otvorDetail(b.dataset.detail); } }, true);
+$("detZavri").onclick = () => $("dlgDetail").close();
 // ======================================================================
 //  REPORT KONTROL – čo sa stalo pri každej kontrole (kontroly.json zapisuje strazca.py)
 // ======================================================================
