@@ -810,7 +810,6 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 }
 @media (max-width: 359px) {   /* najmenšie telefóny (iPhone SE 1. gen.) */
   .app { padding-left: 12px; padding-right: 12px; }
-  .titul h2 { font-size: 26px; }
   .filtrRiadok > .chip { font-size: 13px; padding: 0 6px; }
 }
 
@@ -819,6 +818,22 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 @media (max-width: 400px) { .dsParam b { font-size: 14px; } .dsParam div { padding: 9px 10px; } }
 
 .dsParam b { white-space: nowrap; }
+
+/* HIERARCHIA NADPISOV – logo je značka a je najväčšie, nadpis stránky aj nadpisy okien (Kontroly, Čo sa predáva) o stupeň menšie
+   počítač: logo 34 · nadpis 32 · názov auta v detaile 26 · nadpis sekcie 20 · názov na karte 17 · text 15
+   mobil:   logo 30 · nadpis 26 · názov auta v detaile 22 · názov na karte 15 */
+.znacka { padding-left: 67px; } .logo .znak { width: 56px; height: 34px; } .logo span { font-size: 34px; }
+.titul h2, .rpHlava h2 { font-size: 32px; }
+.dsNazov { font-size: 26px; }
+@media (max-width: 959px) {
+  .znacka { padding-left: 56px; } .logo .znak { width: 46px; height: 28px; } .logo span { font-size: 30px; }
+  .titul h2 { font-size: 26px !important; } .rpHlava h2 { font-size: 26px; }
+  .dsNazov { font-size: 22px; }
+}
+@media (max-width: 359px) {
+  .znacka { padding-left: 51px; } .logo .znak { width: 42px; height: 26px; } .logo span { font-size: 28px; }
+  .titul h2 { font-size: 24px !important; } .rpHlava h2 { font-size: 24px; }
+}
 @media (max-width: 400px) { .dlgPod { letter-spacing: .14em; padding-left: .14em; gap: 6px; font-size: 10.5px; } .dlgPod::before, .dlgPod::after { width: 14px; } }
 @media (max-width: 359px) { .rpTab th, .rpTab td { padding-left: 4px; padding-right: 4px; } .rpTab { font-size: 12px; } .rpDet { padding-left: 10px; padding-right: 10px; } .dsParam b { font-size: 13px; } .dlgPod::before, .dlgPod::after { display: none; } }
 </style>
