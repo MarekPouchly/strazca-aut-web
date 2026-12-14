@@ -544,7 +544,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 
 /* ---------- predané: obdobie, riadky, mesiace; štatistika predajov ---------- */
 .predObd { flex: none; align-self: center; } .predObd[hidden] { display: none; }
-.nastroje:has(.predObd:not([hidden])) { flex-basis: 840px; }   /* v Predaných je v lište aj obdobie */
+@media (min-width: 960px) { .nastroje:has(.predObd:not([hidden])) { flex-basis: 840px; } }   /* v Predaných je v lište aj obdobie (len počítač) */
 .nastroje .chip.ikona, .nastroje #zoradit { flex: none; }
 .nastroje .predObd button { height: 36px; padding: 0 14px; }
 .statOdkaz { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 4px 2px; }
