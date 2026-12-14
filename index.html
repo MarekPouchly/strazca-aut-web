@@ -2078,7 +2078,8 @@ $("zavoj").onclick = zavriPanel;
   const z = $("zavoj"); let y0 = null;
   z.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
   z.addEventListener("touchmove", (e) => { if (e.cancelable) e.preventDefault(); if (y0 !== null && Math.abs(e.touches[0].clientY - y0) > 25) { y0 = null; zavriPanel(); } }, { passive: false });
-  z.addEventListener("pointerup", zavriPanel);
+  // zavrieť pri pustení prsta, no zrušiť „klik“, ktorý by inak prešiel na tlačidlo pod stmavenou plochou
+  z.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); if (y0 !== null) zavriPanel(); y0 = null; }, { passive: false });
 }
 $("panelHotovo").onclick = zavriPanel;
 $("panelZobraz").onclick = () => { zavriPanel(); scrollTo({ top: 0, behavior: "smooth" }); };
