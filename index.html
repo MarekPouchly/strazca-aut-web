@@ -543,7 +543,10 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 }
 
 /* ---------- predané: obdobie, riadky, mesiace; štatistika predajov ---------- */
-.predOvl { grid-column: 1 / -1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.predObd { flex: none; align-self: center; } .predObd[hidden] { display: none; }
+.nastroje:has(.predObd:not([hidden])) { flex-basis: 840px; }   /* v Predaných je v lište aj obdobie */
+.nastroje .chip.ikona, .nastroje #zoradit { flex: none; }
+.nastroje .predObd button { height: 36px; padding: 0 14px; }
 .statOdkaz { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 4px 2px; }
 .sekPozn { margin-left: auto; letter-spacing: 0; text-transform: none; font-weight: 500; }
 .prRiadky { grid-column: 1 / -1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; }
@@ -569,7 +572,8 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .stHist { display: flex; align-items: flex-end; gap: 4px; height: 70px; }
 .stHist div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 3px; }
 .stOsa { display: flex; gap: 4px; font-size: 10.5px; color: var(--muted); } .stOsa span { flex: 1; text-align: center; white-space: nowrap; }
-@media (max-width: 760px) { .predOvl .rpRozsah { flex: 1 1 100%; min-width: 0; } .predOvl .rpRozsah button { flex: 1; padding: 6px 4px; min-width: 0; } .stTri, .stDva { grid-template-columns: 1fr; } .rpKpi.stKpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rpKpi.stKpi > div:last-child { display: block; } .prR .th { width: 50px; height: 38px; } }
+@media (max-width: 959px) { .nastroje .predObd { grid-column: 1 / -1; grid-row: 3; } .nastroje .predObd button { flex: 1; height: 32px; } }
+@media (max-width: 760px) { .stTri, .stDva { grid-template-columns: 1fr; } .rpKpi.stKpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rpKpi.stKpi > div:last-child { display: block; } .prR .th { width: 50px; height: 38px; } }
 
 /* ---------- prihlásenie ---------- */
 dialog { border: 0; border-radius: 20px; padding: 0; width: min(420px, calc(100% - 32px)); background: var(--card); color: var(--text);
@@ -804,9 +808,10 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   <div class="hornyPas">
     <div class="titul">
       <h2 id="nadpis">Jazdené a predvádzacie</h2>
-      <div class="info"><span id="infoText"></span><span class="infoStav" id="infoStav"></span><button class="kritBtn" id="kritBtn" type="button"></button></div>
+      <div class="info"><span id="infoText"></span><span class="infoStav" id="infoStav"></span><button class="kritBtn" id="kritBtn" type="button"></button><button class="kritBtn" id="statBtn" type="button" hidden>Štatistika predajov ›</button></div>
     </div>
     <div class="nastroje" id="filtre">
+      <div class="rpRozsah predObd" id="predRozsah" hidden></div>
       <label class="hladat-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="hladat" id="hladat" type="search" placeholder="Hľadať model, predajcu…" autocomplete="off" aria-label="Hľadať"></label>
       <div class="filtrRiadok">
       <button type="button" class="chip filtrBtn" id="btnModel">Model ▾</button>
@@ -1556,6 +1561,7 @@ const KRIT_JAZDENE = [["znacka", "Škoda · VW"], ["", "benzín / mild-hybrid"],
 const KRIT_SKLAD = [["znacka", "Octavia Combi · Karoq"], ["znacka", "Golf · Golf Variant · T-Roc · Tiguan"], ["", "110 kW benzín"],
   ["", "nové aj predvádzacie"]];
 function kriteria() {
+  $("predRozsah").hidden = $("statBtn").hidden = S.tab !== "predane";
   const k = S.tab === "sklad" ? KRIT_SKLAD : S.tab === "oblubene" || S.tab === "predane" ? null : KRIT_JAZDENE;
   const el = $("kriteria");
   el.hidden = !k || !S.krit;
@@ -1613,15 +1619,14 @@ function vykresli() {
     info = `${zoznam.length} ${zoznam.length === 1 ? "auto zmizlo" : zoznam.length >= 2 && zoznam.length <= 4 ? "autá zmizli" : "áut zmizlo"} z ponuky`;
     const sek = (t, n, pozn = "") => `<div class="sekNadpis"><span>${t}</span><span class="pocet">${n}</span>${pozn ? `<span class="sekPozn">${pozn}</span>` : ""}</div>`;
     const priemer = (zz) => zz.length ? Math.round(zz.reduce((x, a) => x + Math.max(0, (a.predane - a.prvy_krat) / DEN), 0) / zz.length) : 0;
-    const ovl = `<div class="predOvl"><div class="rpRozsah" id="predRozsah">${[[1, "Deň"], [7, "Týždeň"], [30, "Mesiac"]].map(([d, t]) => `<button type="button" data-pr="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("")}</div>
-      <button type="button" class="statOdkaz" id="statBtn">Štatistika predajov ›</button></div>`;
+    $("predRozsah").innerHTML = [[1, "Deň"], [7, "Týždeň"], [30, "Mesiac"]].map(([d, t]) => `<button type="button" data-pr="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("");
     const mesiace = new Map();
     starsie.forEach((a) => { const d = new Date(a.predane), k = d.getFullYear() * 12 + d.getMonth(); if (!mesiace.has(k)) mesiace.set(k, []); mesiace.get(k).push(a); });
     const mesH = [...mesiace.entries()].sort((x, y) => y[0] - x[0]).map(([k, zz]) => {
       const nazov = new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString("sk-SK", { month: "long", year: "numeric" });
       return `<details class="prMes"><summary><b>${esc(nazov[0].toUpperCase() + nazov.slice(1))}</b><span>${zz.length} ${zz.length === 1 ? "auto" : zz.length <= 4 ? "autá" : "áut"} · priemerne ${priemer(zz)} dní${zz.every((a) => a.stary) ? " · len údaje" : ""}</span><span class="sip">⌄</span></summary><div class="prRiadky">${zz.map(predRiadok).join("")}</div></details>`;
     }).join("");
-    html = zoznam.length ? ovl
+    html = zoznam.length ? ""
       + (velke.length ? sek(R === 1 ? "Posledný deň" : "Posledný týždeň", velke.length) + velke.map((a) => karta(a, S.obl[kluc(a.k)])).join("") : "")
       + (riadky.length ? sek("Skôr", riadky.length, `priemerne ${priemer(riadky)} dní v ponuke`) + `<div class="prRiadky">${riadky.map(predRiadok).join("")}</div>` : "")
       + (!velke.length && !riadky.length ? `<div class="prazdne" style="padding:30px 20px">Za toto obdobie sa nič nepredalo.</div>` : "")
@@ -1767,10 +1772,8 @@ function predRiadok(a) {
     <div class="tx"><b>${esc(u.nadpis)}</b>${u.vyb ? ` <span>${esc(u.vyb)}</span>` : ""}<div class="m">${esc([a.year, a.km != null ? km(a.km) : "", u.kw ? u.kw + " kW" : "", u.prev, z.nazov].filter(Boolean).join(" · "))}</div></div>
     <div class="vp"><b>${eur(a.price)}</b><small>${dsDatum(a.predane)}${a.prvy_krat ? " · " + dniVPonuke(a) : ""}</small></div></div>`;
 }
-$("mriezka").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-pr]"); if (b) { S.predR = +b.dataset.pr; vykresli(); return; }
-  if (e.target.closest("#statBtn")) otvorStat();
-});
+$("predRozsah").onclick = (e) => { const b = e.target.closest("[data-pr]"); if (b) { S.predR = +b.dataset.pr; vykresli(); } };
+$("statBtn").onclick = () => otvorStat();
 const ST = { r: 90 };
 const dniA = (a) => Math.max(0, (a.predane - a.prvy_krat) / 864e5);
 const median = (xs) => { const v = [...xs].sort((a, b) => a - b); return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : 0; };
