@@ -575,6 +575,10 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 @media (max-width: 959px) { .nastroje .predObd { grid-column: 1 / -1; grid-row: 3; } .nastroje .predObd button { flex: 1; height: 32px; } }
 @media (max-width: 760px) { .stTri, .stDva { grid-template-columns: 1fr; } .rpKpi.stKpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rpKpi.stKpi > div:last-child { display: block; } .prR .th { width: 50px; height: 38px; } }
 
+/* filter na telefóne: kým je panel otvorený, stránka pod ním sa neroluje */
+html.panelOtvoreny, html.panelOtvoreny body { overflow: hidden; overscroll-behavior: none; }
+#panel { overscroll-behavior: contain; touch-action: pan-y; }
+
 /* ---------- prihlásenie ---------- */
 dialog { border: 0; border-radius: 20px; padding: 0; width: min(420px, calc(100% - 32px)); background: var(--card); color: var(--text);
   box-shadow: 0 20px 60px rgba(0,0,0,.3); }
@@ -2053,9 +2057,10 @@ const otvorPanel = (sekcia, jen = false) => {
   $("panelNadpis").textContent = jen ? NADPIS_PANELA[sekcia] : "Filtre";
   if (jen) p.scrollTop = 0;
   p.classList.add("otvoreny"); $("zavoj").classList.add("vidno");
+  document.documentElement.classList.add("panelOtvoreny");   // stránka pod panelom sa neroluje
   const el = $(sekcia); if (el && !jen) setTimeout(() => el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60);
 };
-const zavriPanel = () => { $("panel").classList.remove("otvoreny"); $("zavoj").classList.remove("vidno"); };
+const zavriPanel = () => { $("panel").classList.remove("otvoreny"); $("zavoj").classList.remove("vidno"); document.documentElement.classList.remove("panelOtvoreny"); };
 $("btnModel").onclick = () => otvorPanel("sekModel", true);
 $("plavFiltre").onclick = () => otvorPanel(S.skupiny.length || !VYBAVA.some((v) => S[ZAP[v.k]]) ? "sekModel" : "sekVyb");
 {
@@ -2068,6 +2073,13 @@ $("plavFiltre").onclick = () => otvorPanel(S.skupiny.length || !VYBAVA.some((v) 
 $("btnVyb").onclick = () => otvorPanel("sekVyb", true);
 $("btnPrev").onclick = () => otvorPanel("sekPrev", true);
 $("zavoj").onclick = zavriPanel;
+// ťuknutie alebo potiahnutie po stmavenej ploche nad panelom ho zavrie (a neroluje inzeráty pod ním)
+{
+  const z = $("zavoj"); let y0 = null;
+  z.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+  z.addEventListener("touchmove", (e) => { if (e.cancelable) e.preventDefault(); if (y0 !== null && Math.abs(e.touches[0].clientY - y0) > 25) { y0 = null; zavriPanel(); } }, { passive: false });
+  z.addEventListener("pointerup", zavriPanel);
+}
 $("panelHotovo").onclick = zavriPanel;
 $("panelZobraz").onclick = () => { zavriPanel(); scrollTo({ top: 0, behavior: "smooth" }); };
 addEventListener("keydown", (e) => { if (e.key === "Escape") zavriPanel(); });
