@@ -1607,13 +1607,13 @@ function vykresli() {
     // „Najnovšie“ = naposledy predané; posledné dni veľké karty, zvyšok riadky, staršie mesiace zbalené
     const zoznam = filtruj(S.predane);
     if (S.zoradit === "najnovsie") zoznam.sort((x, y) => y.predane - x.predane);
-    const R = S.predR || 30, DEN = 864e5, teraz = Date.now();
+    const R = [1, 7, 30].includes(S.predR) ? S.predR : 30, DEN = 864e5, teraz = Date.now();
     const vR = zoznam.filter((a) => teraz - a.predane <= R * DEN), starsie = zoznam.filter((a) => teraz - a.predane > R * DEN);
     const velke = vR.filter((a) => teraz - a.predane <= 7 * DEN), riadky = vR.filter((a) => teraz - a.predane > 7 * DEN);
     info = `${zoznam.length} ${zoznam.length === 1 ? "auto zmizlo" : zoznam.length >= 2 && zoznam.length <= 4 ? "autá zmizli" : "áut zmizlo"} z ponuky`;
     const sek = (t, n, pozn = "") => `<div class="sekNadpis"><span>${t}</span><span class="pocet">${n}</span>${pozn ? `<span class="sekPozn">${pozn}</span>` : ""}</div>`;
     const priemer = (zz) => zz.length ? Math.round(zz.reduce((x, a) => x + Math.max(0, (a.predane - a.prvy_krat) / DEN), 0) / zz.length) : 0;
-    const ovl = `<div class="predOvl"><div class="rpRozsah" id="predRozsah">${[[1, "Deň"], [3, "3 dni"], [7, "7 dní"], [30, "30 dní"]].map(([d, t]) => `<button type="button" data-pr="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("")}</div>
+    const ovl = `<div class="predOvl"><div class="rpRozsah" id="predRozsah">${[[1, "Deň"], [7, "Týždeň"], [30, "Mesiac"]].map(([d, t]) => `<button type="button" data-pr="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("")}</div>
       <button type="button" class="statOdkaz" id="statBtn">Štatistika predajov ›</button></div>`;
     const mesiace = new Map();
     starsie.forEach((a) => { const d = new Date(a.predane), k = d.getFullYear() * 12 + d.getMonth(); if (!mesiace.has(k)) mesiace.set(k, []); mesiace.get(k).push(a); });
@@ -1622,10 +1622,10 @@ function vykresli() {
       return `<details class="prMes"><summary><b>${esc(nazov[0].toUpperCase() + nazov.slice(1))}</b><span>${zz.length} ${zz.length === 1 ? "auto" : zz.length <= 4 ? "autá" : "áut"} · priemerne ${priemer(zz)} dní${zz.every((a) => a.stary) ? " · len údaje" : ""}</span><span class="sip">⌄</span></summary><div class="prRiadky">${zz.map(predRiadok).join("")}</div></details>`;
     }).join("");
     html = zoznam.length ? ovl
-      + (velke.length ? sek(R === 1 ? "Posledný deň" : R === 3 ? "Posledné 3 dni" : "Posledných 7 dní", velke.length) + velke.map((a) => karta(a, S.obl[kluc(a.k)])).join("") : "")
+      + (velke.length ? sek(R === 1 ? "Posledný deň" : "Posledný týždeň", velke.length) + velke.map((a) => karta(a, S.obl[kluc(a.k)])).join("") : "")
       + (riadky.length ? sek("Skôr", riadky.length, `priemerne ${priemer(riadky)} dní v ponuke`) + `<div class="prRiadky">${riadky.map(predRiadok).join("")}</div>` : "")
       + (!velke.length && !riadky.length ? `<div class="prazdne" style="padding:30px 20px">Za toto obdobie sa nič nepredalo.</div>` : "")
-      + (mesH ? sek(`Staršie ako ${R === 1 ? "deň" : R + " dní"}`, starsie.length) + mesH : "")
+      + (mesH ? sek(`Staršie ako ${R === 1 ? "deň" : R === 30 ? "mesiac" : "týždeň"}`, starsie.length) + mesH : "")
       : `<div class="prazdne"><div class="velke">🏁</div>${S.predane.length ? "Filtru nevyhovuje žiadne predané auto." : "Zatiaľ nič. Keď auto z vášho výberu zmizne z ponuky predajcu, objaví sa tu."}</div>`;
   } else if (S.tab === "vyradene") {
     const zoznam = filtruj(S.vyradene);
