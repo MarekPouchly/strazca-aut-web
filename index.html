@@ -587,24 +587,18 @@ select.chip {
 }
 /* ---------- zoznam ---------- */
 .info { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font-size: var(--fs-ovladanie); margin: 2px 2px 12px; }
-.kriteria { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 2px 14px; }
-.kriteria span {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  line-height: 1;
-  font-size: var(--fs-vedlajsie);
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  white-space: nowrap;
-}
-.kriteria .odkaz { display: inline-flex; align-items: center; height: 26px; line-height: 1; padding: 0 6px; }
-.kriteria span.znacka { color: var(--text, inherit); font-weight: 600; }
-.kriteria span.bez { border-style: dashed; }
-.kriteria span.bez::before { content: "bez\a0 "; }
+/* kritériá hľadania: karta pre každú skupinu áut, podmienky v riadkoch „Palivo – benzín“ */
+.kriteria { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0 0 18px; max-width: 880px; }
 .kriteria[hidden] { display: none; }
+.krKarta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 16px; min-width: 0; }
+.krKarta h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: var(--fs-popisok); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.krKarta h4 i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.krKarta dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: var(--fs-ovladanie); line-height: 1.35; }
+.krKarta dt { color: var(--muted); }
+.krKarta dd { margin: 0; font-weight: 600; }
+.krKarta dd.bez { font-weight: 500; color: var(--muted); }
+.kriteria .krVyr { grid-column: 1 / -1; justify-self: start; border: 0; background: none; padding: 2px 0; color: var(--accent); font-weight: 600; font-size: var(--fs-vedlajsie); cursor: pointer; }
+.kriteria .krVyr small { color: var(--muted); font-weight: 500; font-size: inherit; }
 .info button { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 0; }
 .mriezka { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .karta {
@@ -2428,18 +2422,19 @@ function chipy() {
   $("plavFiltre").dataset.ziadne = $("btnModel").hidden && $("btnVyb").hidden && $("btnPrev").hidden ? "1" : "";
 }
 
-// kritériá, podľa ktorých Strážca vyberá autá (musia sedieť so strazca.py / sklad.py)
-const KRIT_JAZDENE = [["znacka", "Škoda · VW"], ["", "benzín / mild-hybrid"], ["", "od r. 2015"], ["", "do 70 000 km"],
-  ["", "do 30 000 €"], ["bez", "1.0 · Fabia · Scala · Kamiq · Polo · T-Cross"], ["znacka", "Corolla TS hybrid Style · od r. 2023"], ["znacka", "Corolla Cross hybrid · od r. 2023"]];
-const KRIT_SKLAD = [["znacka", "Octavia Combi · Karoq"], ["znacka", "Golf · Golf Variant · T-Roc · Tiguan"], ["", "110 kW benzín"],
-  ["", "nové aj predvádzacie"]];
+// kritériá, podľa ktorých Ostrovid vyberá autá (musia sedieť so strazca.py / sklad.py)
+const KRIT_JAZDENE = [
+  { t: "Škoda · Volkswagen", r: [["Palivo", "benzín, mild-hybrid"], ["Rok", "od 2015"], ["Nájazd", "do 70 000 km"], ["Cena", "do 30 000 €"], ["Bez", "motor 1.0 · Fabia · Scala · Kamiq · Polo · T‑Cross", "bez"]] },
+  { t: "Toyota", r: [["Corolla TS", "hybrid · Style · od 2023"], ["Corolla Cross", "hybrid · od 2023"]] }];
+const KRIT_SKLAD = [
+  { t: "Skladové Škoda · Volkswagen", r: [["Škoda", "Octavia Combi · Karoq"], ["VW", "Golf · Golf Variant · T-Roc · Tiguan"], ["Motor", "110 kW benzín"], ["Stav", "nové aj predvádzacie"]] }];
 function kriteria() {
   $("predRozsah").hidden = $("statBtn").hidden = S.tab !== "predane";
   const k = S.tab === "sklad" ? KRIT_SKLAD : S.tab === "oblubene" || S.tab === "predane" ? null : KRIT_JAZDENE;
   const el = $("kriteria");
   el.hidden = !k || !S.krit;
-  el.innerHTML = k ? k.map(([c, t]) => `<span${c ? ` class="${c}"` : ""}>${esc(t)}</span>`).join("")
-    + (S.tab !== "sklad" && S.tab !== "vyradene" && S.vyradene.length ? `<button class="odkaz" type="button" data-vyradene="1">Vyradené inzeráty (${S.vyradene.length}) →</button>` : "") : "";
+  el.innerHTML = k ? k.map((s) => `<section class="krKarta"><h4><i></i>${esc(s.t)}</h4><dl>${s.r.map(([n, h, c]) => `<dt>${esc(n)}</dt><dd${c ? ` class="${c}"` : ""}>${esc(h)}</dd>`).join("")}</dl></section>`).join("")
+    + (S.tab !== "sklad" && S.tab !== "vyradene" && S.vyradene.length ? `<button class="krVyr" type="button" data-vyradene="1">Vyradené inzeráty (${S.vyradene.length}) <small>– čo filter odmietol</small> →</button>` : "") : "";
   const b = $("kritBtn");
   b.hidden = !k;
   b.textContent = S.krit ? "Skryť kritériá ▴" : "Kritériá hľadania ▾";
