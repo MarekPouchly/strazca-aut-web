@@ -207,7 +207,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
   .nastroje .chip.ikona { width: 36px; }
   .filtrBtn { display: flex !important; }
   /* spodná lišta so záložkami */
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bok) 90%, transparent);
     backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px); border-top: 1px solid var(--line); }
   .tab { flex-direction: column; gap: 3px; padding: 4px 2px; font-size: 11px; text-align: center; justify-content: center; border-radius: 12px; }
@@ -266,6 +266,8 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .karta.zmiznute .foto img { filter: grayscale(1); opacity: .45; }
 .karta.zmiznute .nazov, .karta.zmiznute .cena b { color: var(--muted); }
 .karta.zmiznute .cena b { text-decoration: line-through; }
+.karta.predaneK .cena b { text-decoration: none; }
+.karta .kde.predInfo { white-space: normal; overflow: visible; }   /* predané: posledná cena v inzeráte */
 .karta.zmiznute .spec { color: var(--muted); }
 .predane { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg);
   border: 3px solid #c62828; color: #c62828; background: rgba(255,255,255,.88); font-weight: 900; font-size: 22px;
@@ -588,6 +590,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
     <button class="tab" data-tab="nove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></svg><span class="t">Nové</span><span class="pocet" id="pNove">0</span></button>
     <button class="tab" data-tab="oblubene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg><span class="t">Obľúbené</span><span class="pocet" id="pObl">0</span></button>
     <button class="tab" data-tab="sklad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3Z"/><path d="M7.5 20v-6h9v6M7.5 17h9"/></svg><span class="t">Skladové</span><span class="pocet" id="pSklad">0</span></button>
+    <button class="tab" data-tab="predane"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg><span class="t">Predané</span><span class="pocet" id="pPred">0</span></button>
   </nav>
   <div class="panel" id="panel" aria-label="Filtre">
     <div class="panel-hlava"><b id="panelNadpis">Filtre</b><button type="button" data-vsetko="1">Zrušiť</button><button type="button" id="panelHotovo">Hotovo</button></div>
@@ -723,7 +726,7 @@ const ZDROJE = {
 // ======================================================================
 const $ = (id) => document.getElementById(id);
 const S = {
-  auta: [], vyradene: [], sklad: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
+  auta: [], vyradene: [], sklad: [], predane: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupiny: [], stranka: "", obl: {}, user: null, fb: null,
 };
 const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant, prev: S.prev }));
@@ -731,6 +734,7 @@ try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } cat
 // modely sa dajú vybrať viaceré naraz (staršie uložené voľby mali len jeden)
 if (!Array.isArray(S.skupiny)) S.skupiny = S.skupina ? [S.skupina] : [];
 if (S.prev !== "automat" && S.prev !== "manuál") S.prev = "";
+S.krit = false;   // kritériá sú po každom otvorení skryté
 delete S.skupina;
 // prevodovka z inzerátu („automat“ / „manuál“, prázdne = neuvedená); filter S.prev
 const prevodovka = (a) => (a._prev ??= udaje(a).prev || "");
@@ -754,14 +758,16 @@ function pred(ts) {
   return new Date(ts).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric" });
 }
 // ---- rozvrh kontrol (spúšťa cron-job.org, čas Bratislava) ----
-// denne 6:23–22:23 každé 2 hodiny, v pracovné dni navyše 7:23–15:23 (teda každú hodinu 6–15)
-const ROZVRH = { minuta: 23, denne: [6, 8, 10, 12, 14, 16, 18, 20, 22], pracovne: [7, 9, 11, 13, 15], behMin: 8 };
+// pracovné dni: každých 30 min 6:23–20:23 a ešte 22:23; víkend: každé 2 hodiny 6:23–22:23
+const ROZVRH = { behMin: 8 };
 function casBA(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bratislava", weekday: "short",
     hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value]));
   return { den: { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday], min: +p.hour * 60 + +p.minute };
 }
-const terminy = (den) => [...ROZVRH.denne, ...(den <= 5 ? ROZVRH.pracovne : [])].sort((a, b) => a - b).map((h) => h * 60 + ROZVRH.minuta);
+const terminy = (den) => den <= 5
+  ? [...Array.from({ length: 29 }, (_, i) => 6 * 60 + 23 + i * 30), 22 * 60 + 23]
+  : [6, 8, 10, 12, 14, 16, 18, 20, 22].map((h) => h * 60 + 23);
 function stavKontroly() {
   const { den, min } = casBA();
   // kontrola beží: termín bol pred chvíľou a zoznam ešte nie je novší ako ten termín
@@ -869,6 +875,7 @@ async function nacitajAuta() {
   S.auta = d.auta.map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) }));
   S.vyradene = (d.vyradene || []).map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.sklad = (d.sklad || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
+  S.predane = (d.predane || []).map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) || 0, predane: Date.parse(a.predane) || 0 }));
   S.aktualizovane = Date.parse(d.aktualizovane);
 }
 
@@ -1206,9 +1213,14 @@ const vybStitky = (a) => {
   return s ? `<span class="vyb-stitky">${s}</span>` : "";
 };
 
+// ako dlho bolo predané auto v ponuke (od prvého videnia po zmiznutie)
+function dniVPonuke(a) {
+  const d = Math.max(0, Math.round((a.predane - a.prvy_krat) / 864e5));
+  return d === 0 ? "menej ako deň" : d === 1 ? "1 deň" : d <= 4 ? `${d} dni` : `${d} dní`;
+}
 function karta(a, obl, vyradene = false) {
   const z = ZDROJE[a.site] || { nazov: a.site, farba: "#666" };
-  const k = kluc(a.k), jeObl = !!obl, zmizlo = !!(obl && obl.zmizlo);
+  const k = kluc(a.k), jeObl = !!obl, zmizlo = !!(obl && obl.zmizlo) || !!a.predane;
   const lacnejsie = a.cena_povodna && a.price && a.price < a.cena_povodna;
   const stitky = vyradene ? [
     `<span class="stitok prec">✕ ${esc(a.dovod)}</span>`, jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
@@ -1224,22 +1236,23 @@ function karta(a, obl, vyradene = false) {
   const spec = [a.year ? (sklad ? "MR " + a.year : a.year) : "", sklad && !a.demo ? "" : (a.km == null ? "km neuvedené" : km(a.km)),
     u.motor, u.kw ? u.kw + " kW" : "", u.prev, u.awd ? "4×4" : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
   const zlava = !lacnejsie && a.katalog && a.price && a.katalog > a.price;
-  const pridane = a.prvy_krat ? pred(a.prvy_krat) : "";
-  return `<article class="karta${zmizlo ? " zmiznute" : ""}">
+  const pridane = a.predane ? "" : a.prvy_krat ? pred(a.prvy_krat) : "";
+  const predaneTxt = a.predane ? `Predané ${pred(a.predane)}${a.prvy_krat ? ` · v ponuke ${dniVPonuke(a)}` : ""}` : "";
+  return `<article class="karta${zmizlo ? " zmiznute" : ""}${a.predane ? " predaneK" : ""}">
     <div class="fotobox">
       <div class="foto"><span class="bez">Bez fotky</span>${foto}
         <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}${vyradene ? "" : vybStitky(a)}</div>
       ${jeObl && !vyradene ? `<span class="ulozil" title="Uložené ${new Date(obl.cas).toLocaleDateString("sk-SK")}">Uložil(a) ${esc(obl.pridal || "")}</span>` : ""}
-      ${S.fb && !vyradene && (S.moze || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
+      ${S.fb && !vyradene && ((S.moze && !a.predane) || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
     </div>
     <div class="telo">
       <div class="riadok1"><span class="zdroj" style="color:var(--z-${a.site}, ${z.farba})">${esc(z.nazov)}</span>${pridane ? `<span class="kedy">${esc(pridane)}</span>` : `<span class="kedy"></span>`}<span class="sipka" aria-hidden="true">↗</span></div>
-      <a class="nazov" href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.title)}">${esc(u.nadpis)}${u.vyb ? ` <span class="vybava">${esc(u.vyb)}</span>` : ""}</a>
+      <a class="nazov" ${a.url ? `href="${esc(a.url)}" target="_blank" rel="noopener"` : ""} title="${esc(a.title)}">${esc(u.nadpis)}${u.vyb ? ` <span class="vybava">${esc(u.vyb)}</span>` : ""}</a>
       <div class="cena"><b>${eur(a.price)}</b>${lacnejsie ? `<s>${eur(a.cena_povodna)}</s>` : ""}${zlava ? `<s>${eur(a.katalog)}</s><span class="zlava">−${eur(a.katalog - a.price)}</span>` : ""}</div>
       <div class="spec">${spec}</div>
       <div class="kde">${esc(predajca(a.dealer) || z.nazov)}</div>
       ${jeObl && !vyradene ? `<div class="uloz-txt">★ ${esc(obl.pridal || "")}</div>` : ""}
-      ${zmizlo ? `<div class="kde">Pôvodný inzerát už nemusí fungovať</div>` : ""}
+      ${zmizlo ? `<div class="kde${predaneTxt ? " predInfo" : ""}">${predaneTxt ? esc(predaneTxt) : "Pôvodný inzerát už nemusí fungovať"}</div>` : ""}
       ${jeObl ? `${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
           : (obl.poznamka ? `<div class="pridal">📝 ${esc(obl.poznamka)}</div>` : "")}` : ""}
     </div>
@@ -1266,7 +1279,7 @@ const VYB_NAZOV = { sklo: "Vyhrievané čelné sklo", sedadla: "Vyhrievané seda
 const MODELY_NAVRCHU = 6;   // ďalšie modely sa v bočnom paneli rozbalia
 function chipy() {
   // filter podľa modelu (dá sa vybrať viac naraz) a podľa výbavy
-  const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "nove" ? S.auta.filter(jeNove) : S.auta;
+  const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "predane" ? S.predane : S.tab === "nove" ? S.auta.filter(jeNove) : S.auta;
   const pocty = {};
   zdroj.forEach((a) => { if (a.skupina) pocty[a.skupina] = (pocty[a.skupina] || 0) + 1; });
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
@@ -1343,10 +1356,11 @@ function vykresli() {
   $("pNove").textContent = nove.length; $("pNove").classList.toggle("nove", nove.length > 0);
   $("pObl").textContent = obl.length;
   $("pSklad").textContent = S.sklad.length;
+  $("pPred").textContent = S.predane.length;
   nastavStav();
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
   chipy();
-  $("nadpis").textContent = { vsetky: "Všetky autá", nove: "Nové dnes", oblubene: "Obľúbené", sklad: "Skladové autá", vyradene: "Vyradené inzeráty" }[S.tab] || "Autá";
+  $("nadpis").textContent = { vsetky: "Všetky autá", nove: "Nové dnes", oblubene: "Obľúbené", sklad: "Skladové autá", vyradene: "Vyradené inzeráty", predane: "Predané autá" }[S.tab] || "Autá";
 
   let html = "", info = "";
   if (S.tab === "oblubene") {
@@ -1367,6 +1381,13 @@ function vykresli() {
     info = `${zoznam.length} skladových áut`;
     html = zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("") ||
       `<div class="prazdne"><div class="velke">🔍</div>${S.sklad.length ? "Filtru nevyhovuje žiadne auto." : "Skladové autá sa objavia po najbližšej kontrole."}</div>`;
+  } else if (S.tab === "predane") {
+    // „Najnovšie“ = naposledy predané
+    const zoznam = filtruj(S.predane);
+    if (S.zoradit === "najnovsie") zoznam.sort((x, y) => y.predane - x.predane);
+    info = `${zoznam.length} ${zoznam.length === 1 ? "auto zmizlo" : zoznam.length >= 2 && zoznam.length <= 4 ? "autá zmizli" : "áut zmizlo"} z ponuky za 60 dní`;
+    html = zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("") ||
+      `<div class="prazdne"><div class="velke">🏁</div>${S.predane.length ? "Filtru nevyhovuje žiadne predané auto." : "Zatiaľ nič. Keď auto z vášho výberu zmizne z ponuky predajcu, objaví sa tu."}</div>`;
   } else if (S.tab === "vyradene") {
     const zoznam = filtruj(S.vyradene);
     info = `${zoznam.length} áut, ktoré filter vyradil – pri každom je dôvod`;
@@ -1501,7 +1522,7 @@ function otvorFotku(img) {
   const box = document.createElement("div");
   box.className = "zvacsenie";
   box.innerHTML = `<img alt=""><button class="zvZavriet" type="button" aria-label="Zavrieť">×</button>
-    <div class="zvPopis"><span>${odkaz ? esc(odkaz.textContent.trim()) : ""}</span>${cena ? `<b>${esc(cena.textContent)}</b>` : ""}${odkaz ? `<a href="${esc(odkaz.href)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>` : ""}</div>`;
+    <div class="zvPopis"><span>${odkaz ? esc(odkaz.textContent.trim()) : ""}</span>${cena ? `<b>${esc(cena.textContent)}</b>` : ""}${odkaz && odkaz.href ? `<a href="${esc(odkaz.href)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>` : ""}</div>`;
   const big = box.querySelector("img");
   big.src = img.currentSrc || img.src;
   document.body.append(box);
