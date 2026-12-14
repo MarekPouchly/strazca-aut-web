@@ -143,7 +143,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .riadok .box svg { width: 12px; height: 12px; }
 .riadok.aktivny .box { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .riadok.aktivny { font-weight: 600; }
-.riadok .vik { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.riadok .vik { width: 24px; height: 24px; flex: none; border-radius: 6px; display: grid; place-items: center; color: #fff; }
 .riadok .vik svg { width: 14px; height: 14px; }
 .riadok.vyb.aktivny { background: var(--accent-soft); }
 .riadok.vyb.aktivny .pocet { color: var(--text); }
@@ -285,7 +285,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 /* výbava z inzerátu (vyhrievané čelné sklo, ťažné) – vľavo dole na fotke */
 .vyb-stitky { position: absolute; z-index: 2; left: 10px; bottom: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 /* výbava ako farebné ikonky: sklo modrá, sedadlá oranžová, volant malinová, ťažné žltá */
-.vyb-stitky > span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+.vyb-stitky > span { width: 30px; height: 30px; border-radius: 7px;   /* štvorček so zaoblením ako ikony VW */ display: grid; place-items: center; color: #fff;
   box-shadow: 0 1px 5px rgba(0,0,0,.3), 0 0 0 1.5px rgba(255,255,255,.85); }
 .vyb-stitky .ik { width: 18px; height: 18px; vertical-align: 0; }
 .v-sklo { background: #1d6fe0; } .v-sedadla { background: #ef6c1a; } .v-volant { background: #c2255c; }
@@ -297,7 +297,7 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .sklo.nie s { text-decoration-thickness: 1.5px; }
 .sklo.nevie { background: rgba(0,0,0,.42); color: rgba(255,255,255,.75); font-weight: 600; }
 .zoznam .vyb-stitky { left: 6px; bottom: 6px; right: 6px; gap: 4px; }
-.zoznam .vyb-stitky > span { width: 22px; height: 22px; box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 0 0 1px rgba(255,255,255,.85); }
+.zoznam .vyb-stitky > span { width: 22px; height: 22px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 0 0 1px rgba(255,255,255,.85); }
 .zoznam .vyb-stitky .ik { width: 13px; height: 13px; }
 .chip.taznechip.aktivny { background: #f5b800; border-color: #f5b800; color: #1d1a10; }
 .chip.sedadlachip.aktivny { background: #ef6c1a; border-color: #ef6c1a; color: #fff; }
@@ -656,7 +656,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   .zoznam .spec { font-size: 14px; }
   .zoznam .kde { font-size: 13.5px; }
   .zoznam .vyb-stitky { left: 8px; bottom: 8px; gap: 5px; }
-  .zoznam .vyb-stitky > span { width: 27px; height: 27px; } .zoznam .vyb-stitky .ik { width: 15px; height: 15px; }
+  .zoznam .vyb-stitky > span { width: 27px; height: 27px; border-radius: 6px; } .zoznam .vyb-stitky .ik { width: 15px; height: 15px; }
   .zoznam .hviezda { width: 38px; height: 38px; right: 8px; top: 8px; } .zoznam .hviezda svg { width: 21px; height: 21px; }
   .zoznam .stitok { font-size: 11.5px; padding: 3px 7px; }
 }
