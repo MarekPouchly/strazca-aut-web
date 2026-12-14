@@ -374,6 +374,9 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .chip.ikona svg { width: 20px; height: 20px; }
 .info .kritBtn { font-size: 13px; font-weight: 600; }
 
+.sekNadpis { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 6px 2px -2px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.sekNadpis:not(:first-child) { margin-top: 18px; }
+.sekNadpis .pocet { font-size: 11px; letter-spacing: 0; padding: 1px 7px; border-radius: 999px; background: var(--chip); }
 .prazdne { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 60px 20px; }
 .prazdne .velke { font-size: 40px; margin-bottom: 8px; }
 
@@ -672,10 +675,10 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   <div class="stavKarta" id="aktualizacia"></div>
   <div class="oddelovac" aria-hidden="true"></div>
   <nav class="tabs" aria-label="Zoznamy áut">
-    <button class="tab aktivny" data-tab="vsetky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16.5V13l1.8-4.6A2 2 0 0 1 7.7 7h8.6a2 2 0 0 1 1.9 1.4L20 13v3.5"/><path d="M3.5 16.5h17"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg><span class="t">Všetky</span><span class="pocet" id="pVsetky">0</span></button>
+    <button class="tab aktivny" data-tab="vsetky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16.5V13l1.8-4.6A2 2 0 0 1 7.7 7h8.6a2 2 0 0 1 1.9 1.4L20 13v3.5"/><path d="M3.5 16.5h17"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg><span class="t">Jazdené</span><span class="pocet" id="pVsetky">0</span></button>
+    <button class="tab" data-tab="sklad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3Z"/><path d="M7.5 20v-6h9v6M7.5 17h9"/></svg><span class="t">Skladové</span><span class="pocet" id="pSklad">0</span></button>
     <button class="tab" data-tab="nove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></svg><span class="t">Nové</span><span class="pocet" id="pNove">0</span></button>
     <button class="tab" data-tab="oblubene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg><span class="t">Obľúbené</span><span class="pocet" id="pObl">0</span></button>
-    <button class="tab" data-tab="sklad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3Z"/><path d="M7.5 20v-6h9v6M7.5 17h9"/></svg><span class="t">Skladové</span><span class="pocet" id="pSklad">0</span></button>
     <button class="tab" data-tab="predane"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg><span class="t">Predané</span><span class="pocet" id="pPred">0</span></button>
   </nav>
   <div class="panel" id="panel" aria-label="Filtre">
@@ -695,7 +698,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 <main class="obsah">
   <div class="hornyPas">
     <div class="titul">
-      <h2 id="nadpis">Všetky autá</h2>
+      <h2 id="nadpis">Jazdené a predvádzacie</h2>
       <div class="info"><span id="infoText"></span><span class="infoStav" id="infoStav"></span><button class="kritBtn" id="kritBtn" type="button"></button></div>
     </div>
     <div class="nastroje" id="filtre">
@@ -1375,7 +1378,7 @@ const VYB_NAZOV = { sklo: "Vyhrievané čelné sklo", sedadla: "Vyhrievané seda
 const MODELY_NAVRCHU = 6;   // ďalšie modely sa v bočnom paneli rozbalia
 function chipy() {
   // filter podľa modelu (dá sa vybrať viac naraz) a podľa výbavy
-  const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "predane" ? S.predane : S.tab === "nove" ? S.auta.filter(jeNove) : S.auta;
+  const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "predane" ? S.predane : S.tab === "nove" ? S.auta.concat(S.sklad).filter(jeNove) : S.auta;
   const pocty = {};
   zdroj.forEach((a) => { if (a.skupina) pocty[a.skupina] = (pocty[a.skupina] || 0) + 1; });
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
@@ -1447,16 +1450,16 @@ function vykresli() {
     const a = vAktualnych.get(k);
     return a ? { a, o } : { a: { ...o.auto, prvy_krat: Date.parse(o.auto.prvy_krat) || 0 }, o: { ...o, zmizlo: true } };
   });
-  const nove = S.auta.filter(jeNove);
+  const nove = S.auta.filter(jeNove), skladNove = S.sklad.filter(jeNove);
   $("pVsetky").textContent = S.auta.length;
-  $("pNove").textContent = nove.length; $("pNove").classList.toggle("nove", nove.length > 0);
+  $("pNove").textContent = nove.length + skladNove.length; $("pNove").classList.toggle("nove", nove.length + skladNove.length > 0);
   $("pObl").textContent = obl.length;
   $("pSklad").textContent = S.sklad.length;
   $("pPred").textContent = S.predane.length;
   nastavStav();
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
   chipy();
-  $("nadpis").textContent = { vsetky: "Všetky autá", nove: "Nové dnes", oblubene: "Obľúbené", sklad: "Skladové autá", vyradene: "Vyradené inzeráty", predane: "Predané autá" }[S.tab] || "Autá";
+  $("nadpis").textContent = { vsetky: "Jazdené a predvádzacie", nove: "Nové dnes", oblubene: "Obľúbené", sklad: "Skladové nové autá", vyradene: "Vyradené inzeráty", predane: "Predané a stiahnuté" }[S.tab] || "Autá";
 
   let html = "", info = "";
   if (S.tab === "oblubene") {
@@ -1491,10 +1494,17 @@ function vykresli() {
       `<div class="prazdne"><div class="velke">🔍</div>Žiadne vyradené autá${S.vyradene.length ? " pre tento výber" : " – objavia sa po najbližšej kontrole"}.</div>`;
   } else {
     const zoznam = filtruj(S.tab === "nove" ? nove : S.auta);
+    // v Nových aj skladové autá pridané dnes – v samostatnej časti pod jazdenými
+    const zSklad = S.tab === "nove" ? filtruj(skladNove) : [];
+    const spolu = zoznam.length + zSklad.length;
     info = S.tab === "nove"
-      ? `${zoznam.length} ${zoznam.length === 1 ? "nové auto" : zoznam.length >= 2 && zoznam.length <= 4 ? "nové autá" : "nových áut"} dnes`
+      ? `${spolu} ${spolu === 1 ? "nové auto" : spolu >= 2 && spolu <= 4 ? "nové autá" : "nových áut"} dnes`
       : `${zoznam.length} áut`;
-    html = zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("") ||
+    const sek = (t, n) => `<div class="sekNadpis"><span>${t}</span><span class="pocet">${n}</span></div>`;
+    html = (zSklad.length
+      ? (zoznam.length ? sek("Jazdené a predvádzacie", zoznam.length) : "") + zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("")
+        + sek("Skladové nové autá", zSklad.length) + zSklad.map((a) => karta(a, S.obl[kluc(a.k)])).join("")
+      : zoznam.map((a) => karta(a, S.obl[kluc(a.k)])).join("")) ||
       (S.tab === "nove"
         ? `<div class="prazdne"><svg class="oko" viewBox="0 0 200 120" aria-hidden="true"><path d="M6 60C45 8 155 8 194 60C155 112 45 112 6 60Z" fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="miter" stroke-miterlimit="10"/><circle cx="100" cy="60" r="36" fill="currentColor" mask="url(#okoMaska)"/></svg><br>Zatiaľ nič nové – sledujem ďalej.</div>`
         : `<div class="prazdne"><div class="velke">🔍</div>Filtru nevyhovuje žiadne auto.</div>`);
