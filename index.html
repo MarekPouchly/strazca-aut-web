@@ -1556,7 +1556,7 @@ const KRIT_JAZDENE = [["znacka", "Škoda · VW"], ["", "benzín / mild-hybrid"],
 const KRIT_SKLAD = [["znacka", "Octavia Combi · Karoq"], ["znacka", "Golf · Golf Variant · T-Roc · Tiguan"], ["", "110 kW benzín"],
   ["", "nové aj predvádzacie"]];
 function kriteria() {
-  const k = S.tab === "sklad" ? KRIT_SKLAD : S.tab === "oblubene" ? null : KRIT_JAZDENE;
+  const k = S.tab === "sklad" ? KRIT_SKLAD : S.tab === "oblubene" || S.tab === "predane" ? null : KRIT_JAZDENE;
   const el = $("kriteria");
   el.hidden = !k || !S.krit;
   el.innerHTML = k ? k.map(([c, t]) => `<span${c ? ` class="${c}"` : ""}>${esc(t)}</span>`).join("")
