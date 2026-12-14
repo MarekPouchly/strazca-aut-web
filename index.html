@@ -534,6 +534,14 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
   .dsH3 { display: none; }
 }
 
+/* report a detail predaného auta na počítači: okno uprostred, okolie rozmazané – ťuknutím vedľa sa zavrie */
+@media (min-width: 861px) {
+  .report { background: rgba(8, 10, 14, .42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 32px 24px; cursor: zoom-out; }
+  .report > .rpObal, .report > .dsObal { cursor: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 22px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .45); padding: 22px 28px 30px; margin: 0 auto; }
+  .report > .dsObal .dsLista { margin-bottom: 18px; }
+}
+
 /* ---------- prihlásenie ---------- */
 dialog { border: 0; border-radius: 20px; padding: 0; width: min(420px, calc(100% - 32px)); background: var(--card); color: var(--text);
   box-shadow: 0 20px 60px rgba(0,0,0,.3); }
@@ -1694,6 +1702,9 @@ function zavriDetail(zHistorie = false) {
 const ZVYRAZNIT = /vyhrievan|vyhřívan|ťažn|tažn|kamera|navig|\bled\b|matrix|adaptívn|panor|webasto|nezávisl|kúren|keyless|kessy|kožen|virtual/i;
 $("mriezka").addEventListener("click", (e) => { const b = e.target.closest("[data-detail]"); if (b) { e.preventDefault(); e.stopPropagation(); otvorDetail(b.dataset.detail); } }, true);
 $("dsSpat").onclick = () => zavriDetail();
+// ťuknutie vedľa okna (do rozmazanej časti) ho zavrie
+$("detStr").addEventListener("click", (e) => { if (e.target === $("detStr")) zavriDetail(); });
+$("report").addEventListener("click", (e) => { if (e.target === $("report")) zavriReport(); });
 addEventListener("popstate", () => { if (location.hash !== "#predane") zavriDetail(true); });
 addEventListener("keydown", (e) => { if (e.key === "Escape") zavriDetail(); });
 if (location.hash === "#predane") history.replaceState(null, "", location.pathname + location.search);
