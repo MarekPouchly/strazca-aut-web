@@ -716,6 +716,12 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .stavKarta .st2 { grid-column: 2; font-size: 11.5px; color: var(--muted); }
 .bodka { width: 7px; height: 7px; border-radius: 50%; background: #34c759; flex: none; display: inline-block; }
 .bodka.bezi { background: var(--accent); animation: pulz 1.2s ease-in-out infinite; }
+.bodka.problem { background: #e0a526; }
+.stProblem { color: #d99a1e !important; opacity: 1 !important; font-weight: 600; }
+.zdrBox { border-radius: 14px; padding: 12px 14px; font-size: 13.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
+.zdrBox.ok { background: var(--good-soft); color: var(--good); }
+.zdrBox.zle { background: color-mix(in srgb, #e0a526 14%, var(--card)); border: 1px solid color-mix(in srgb, #e0a526 40%, var(--line)); color: var(--text); }
+.zdrBox.zle b { color: #d99a1e; } .zdrBox small { color: var(--muted); }
 @keyframes pulz { 50% { opacity: .35; } }
 .oddelovac { height: 1px; background: var(--line); margin: 0 4px; }
 .infoStav { display: none; }
@@ -1013,7 +1019,8 @@ function popisAktualizacie() {
     const hm = `${Math.floor(s.t / 60)}:${String(s.t % 60).padStart(2, "0")}`;
     druhy = `Ďalšia kontrola ${s.o <= 60 ? `o ${s.o} min` : s.k === 1 ? `zajtra o ${hm}` : `o ${hm}`}`;
   }
-  return `<span class="bodka${s && s.bezi ? " bezi" : ""}"></span><span class="st1">Aktualizované ${esc(pred(S.aktualizovane))}</span>${druhy ? `<span class="st2">${druhy}</span>` : ""}`;
+  const pr = (S.problemy || []).length;
+  return `<span class="bodka${s && s.bezi ? " bezi" : pr ? " problem" : ""}"></span><span class="st1">Aktualizované ${esc(pred(S.aktualizovane))}</span>${druhy ? `<span class="st2">${druhy}</span>` : ""}${pr ? `<span class="st2 stProblem">⚠ ${pr === 1 ? "1 problém" : pr + (pr <= 4 ? " problémy" : " problémov")} – detail v Kontrolách</span>` : ""}`;
 }
 function stavKratky() {
   if (!S.aktualizovane) return "";
@@ -1021,6 +1028,8 @@ function stavKratky() {
   if (s && s.bezi) return `<span class="bodka bezi"></span>Práve kontrolujem inzeráty…`;
   let dalsia = "";
   if (s) { const hm = `${Math.floor(s.t / 60)}:${String(s.t % 60).padStart(2, "0")}`; dalsia = ` · ďalšia ${s.o <= 60 ? `o ${s.o} min` : s.k === 1 ? `zajtra o ${hm}` : `o ${hm}`}`; }
+  const pr = (S.problemy || []).length;
+  if (pr) return `<span class="bodka problem"></span><span class="stProblem">${pr === 1 ? "1 problém" : pr + (pr <= 4 ? " problémy" : " problémov")} – ťukni pre detail</span>`;
   return `<span class="bodka"></span>Aktualizované ${esc(pred(S.aktualizovane))}${dalsia}`;
 }
 function nastavStav() { $("aktualizacia").innerHTML = popisAktualizacie(); $("infoStav").innerHTML = stavKratky(); }
@@ -1102,6 +1111,7 @@ async function nacitajAuta() {
   S.sklad = (d.sklad || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.predane = (d.predane || []).map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) || 0, predane: Date.parse(a.predane) || 0 }));
   S.aktualizovane = Date.parse(d.aktualizovane);
+  S.problemy = d.problemy || [];   // kontrola zdravia (zmena webu predajcu, chyby čítania)
 }
 
 // ======================================================================
@@ -1880,6 +1890,7 @@ const rpHod = (iso) => rpCas(iso, { hour: "2-digit", minute: "2-digit" });
 const rpNazov = (k) => RP.data?.nazvy?.[k] || ZDROJE[k]?.nazov || k;
 const rpSum = (k, pole) => Object.values(k.s || {}).reduce((x, s) => x + (s[pole] || 0), 0);
 const rpChyby = (k) => Object.entries(k.s || {}).filter(([, s]) => s.e).map(([kl]) => kl);
+const rpProblemy = (k) => (k.z || []).filter((t) => !/ sa nenačítala:/.test(t));   // nenačítanie stránky sa ukazuje zvlášť
 function rpDovod(d) {
   const t = d.toLowerCase();
   if (t.startsWith("model") || t.startsWith("nie je to") || t.includes(" cross")) return "Model";
@@ -1906,7 +1917,8 @@ function rpKarta(k, sDnom) {
   const ch = rpChyby(k), f = rpSum(k, "f"), z = (k.zm || []).length, zl = (k.zl || []).length, n = rpSum(k, "n");
   const cas = sDnom ? `${rpCas(k.c, { weekday: "short" })} ${rpCas(k.c, { day: "numeric", month: "numeric" })} · ${rpHod(k.c)}` : rpHod(k.c);
   const sum = ch.length ? `${ch.map(rpNazov).join(", ")} sa ${ch.length === 1 ? "nenačítala" : "nenačítali"}${n || z ? " · " + rpZhrnutie(k) : ""}` : rpZhrnutie(k);
-  const prazdna = !n && !z && !zl && !ch.length && !(k.sk || []).length;
+  const prob = rpProblemy(k);
+  const prazdna = !n && !z && !zl && !ch.length && !prob.length && !(k.sk || []).length;
   // detail
   const nove = (k.nove || []).map((c) => `<div class="rpPol"><b class="${c.d ? "rp-x" : "rp-f"}">${c.d ? "✕" : "✓"}</b><div>${c.u ? `<a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.t)}</a>` : esc(c.t)}
     <div class="m">${esc([rpNazov(c.s), c.y, c.km != null ? km(c.km) : "", c.p ? eur(c.p) : ""].filter(Boolean).join(" · "))}${c.d ? ` · <span class="rp-x">${esc(c.d)}</span>` : ""}</div></div></div>`).join("");
@@ -1920,12 +1932,12 @@ function rpKarta(k, sDnom) {
     : `<tr><td><span class="rp-zl">●</span> ${esc(rpNazov(kl))}</td><td>${s.p ?? ""}</td><td class="${s.n ? "" : "nula"}">${s.n ?? "–"}</td><td class="${s.z ? "" : "nula"}">${s.z ?? (k.imp ? "–" : 0)}</td><td class="nula">${s.t ? rpTrv(s.t) : ""}</td></tr>`).join("");
   const liev = n ? `<div class="rpLiev"><div class="t"><span>${n} ${n === 1 ? "nový inzerát" : n <= 4 ? "nové inzeráty" : "nových inzerátov"}</span><span>${f} ${f === 1 ? "prešiel" : f <= 4 && f ? "prešli" : "prešlo"} filtrom</span></div>
     <div class="b"><i style="flex:${f}"></i><u style="flex:${n - f}"></u></div></div>` : "";
-  const det = `<div class="rpDet">${liev}${nove ? `<div style="display:flex;flex-direction:column;gap:8px">${nove}</div>` : ""}
+  const det = `<div class="rpDet">${prob.length ? `<div class="zdrBox zle">${prob.map((t) => `<div>⚠ ${esc(t)}</div>`).join("")}</div>` : ""}${liev}${nove ? `<div style="display:flex;flex-direction:column;gap:8px">${nove}</div>` : ""}
     ${zm || zlh || sk ? `<div style="display:flex;flex-direction:column;gap:8px">${zm}${zlh}${sk}</div>` : ""}
     <table class="rpTab"><tr><th>STRÁNKA</th><th>PONUKA</th><th>NOVÉ</th><th>PREČ</th><th>ČAS</th></tr>${riadky}</table>
     ${k.imp ? `<div class="rpPozn">Staršia kontrola – zo štatistiky sú známe len počty po stránkach.</div>` : k.d ? `<div class="rpPozn">Kontrola trvala ${rpTrv(k.d)}${k.v != null ? ` · v mojom výbere ${k.v} áut` : ""}.</div>` : ""}</div>`;
-  return `<details class="rpK${prazdna ? " prazdna" : ""}"><summary><span class="bod${ch.length ? " e" : ""}"></span>
-    <span class="txt"><div class="cas">${esc(cas)}</div><div class="sum${ch.length ? " e" : ""}">${esc(sum)}</div></span>
+  return `<details class="rpK${prazdna ? " prazdna" : ""}"><summary><span class="bod${ch.length || prob.length ? " e" : ""}"></span>
+    <span class="txt"><div class="cas">${esc(cas)}</div><div class="sum${ch.length || prob.length ? " e" : ""}">${esc(prob.length && !ch.length ? "⚠ " + prob[0] : sum)}</div></span>
     <span class="zn">${f ? `<span class="f">+${f}</span>` : ""}${z ? `<span class="z">−${z}</span>` : ""}${zl ? `<span class="zl">▼${zl}</span>` : ""}</span><span class="sip">⌄</span></summary>${det}</details>`;
 }
 function rpVykresli() {
@@ -1978,7 +1990,7 @@ function rpVykresli() {
   // po sebe idúce kontroly bez zmien sa zlúčia do jedného riadku
   const bloky = [];
   zoradene.slice(0, limit).forEach((k) => {
-    const prazdna = !rpSum(k, "n") && !(k.zm || []).length && !(k.zl || []).length && !(k.sk || []).length && !rpChyby(k).length;
+    const prazdna = !rpSum(k, "n") && !(k.zm || []).length && !(k.zl || []).length && !(k.sk || []).length && !rpChyby(k).length && !rpProblemy(k).length;
     const posl = bloky[bloky.length - 1];
     if (prazdna && posl && posl.prazdne) posl.k.push(k); else bloky.push(prazdna ? { prazdne: true, k: [k] } : { k: [k] });
   });
@@ -1988,7 +2000,11 @@ function rpVykresli() {
   const zoznam = `<div class="rpZoznam">${html}</div>
     ${zoradene.length > limit ? `<button type="button" class="rpViac" id="rpViac">Zobraziť ďalšie (${zoradene.length - limit})</button>` : ""}`;
   const info = `<div class="rpPozn">${vyber.length} ${vyber.length === 1 ? "kontrola" : vyber.length <= 4 && vyber.length ? "kontroly" : "kontrol"}${chybne ? ` · stránka sa nenačítala pri ${chybne} z nich` : " · všetky v poriadku"}${trv.length ? ` · priemerne ${rpTrv(Math.round(trv.reduce((a, b) => a + b, 0) / trv.length))}` : ""}</div>`;
-  o.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${kpi}<div class="rpDva">${graf}${dovody}</div>${info}${zoznam}</div>`;
+  const zdr = RP.data.zdravie || [];
+  const zdrH = RP.data.zdravie === undefined ? "" : zdr.length
+    ? `<div class="zdrBox zle"><b>⚠ Kontrola zdravia – ${zdr.length === 1 ? "1 problém" : zdr.length + (zdr.length <= 4 ? " problémy" : " problémov")}</b>${zdr.map((p) => `<div>${esc(p.text)} <small>· od ${esc(rpCas(p.od, { day: "numeric", month: "numeric" }))} ${esc(rpHod(p.od))}${p.pocet > 1 ? `, ${p.pocet}× po sebe` : ""}</small></div>`).join("")}</div>`
+    : `<div class="zdrBox ok">✓ Všetko funguje – stránky predajcov sa načítavajú a údaje sú úplné.</div>`;
+  o.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${zdrH}${kpi}<div class="rpDva">${graf}${dovody}</div>${info}${zoznam}</div>`;
   const v = $("rpViac"); if (v) v.onclick = () => { RP.viac += 60; rpVykresli(); };
   // najnovšia kontrola s udalosťou je rozbalená
   const prva = o.querySelector(".rpK:not(.prazdna)"); if (prva && RP.rozsah === 1) prva.open = true;
