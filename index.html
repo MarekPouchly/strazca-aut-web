@@ -377,6 +377,92 @@ select.chip { appearance: none; -webkit-appearance: none; padding-right: 28px;
 .prazdne { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 60px 20px; }
 .prazdne .velke { font-size: 40px; margin-bottom: 8px; }
 
+/* ---------- report kontrol ---------- */
+.stavKarta, .infoStav { cursor: pointer; }
+.stavKarta:hover { border-color: var(--accent); }
+.report { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; overscroll-behavior: contain;
+  opacity: 0; transform: translateY(12px); transition: opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1); }
+.report.otvoreny { opacity: 1; transform: none; }
+.report[hidden] { display: none; }
+.rpObal { max-width: 1120px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 28px calc(40px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 18px; }
+.rpHlava { display: flex; align-items: center; gap: 12px; }
+.rpSpat { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding-bottom: 2px; }
+.rpHlava h2 { margin: 0; font-family: "Grenze Gotisch", serif; font-weight: 800; font-size: 38px; line-height: 1; }
+.rpHlava .pod { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.rpHlava .tit { flex: 1; min-width: 0; }
+.rpRozsah { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--chip); }
+.rpRozsah button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.rpRozsah button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.rpKpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.rpKpi > div, .rpBox { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.rpKpi > div { padding: 12px 14px; min-width: 0; }
+.rpKpi .l { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.rpKpi .c { font-size: 28px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.rpKpi .p { font-size: 12px; color: var(--muted); }
+.rp-f { color: var(--accent); } .rp-z { color: #e8913f; } .rp-zl { color: var(--good); } .rp-x { color: #e5484d; } .rp-e { color: #d99a1e; }
+.rpDva { display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; }
+.rpBox { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.rpBox h3 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rpBox h3 small { font-weight: 500; font-size: 12px; color: var(--muted); }
+.rpGraf { display: flex; align-items: flex-end; gap: 3px; height: 130px; border-bottom: 1px solid var(--line); }
+.rpGraf .st { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; gap: 2px; }
+.rpGraf .s { flex: 1; display: flex; flex-direction: column-reverse; border-radius: 3px 3px 0 0; overflow: hidden; min-height: 2px; background: var(--chip); }
+.rpGraf .s i { display: block; } .rpGraf .s .vf { background: var(--accent); } .rpGraf .s .vy { background: color-mix(in srgb, var(--muted) 55%, transparent); }
+.rpGraf .zm { flex: .55; background: #e8913f; border-radius: 3px 3px 0 0; }
+.rpOsa { display: flex; gap: 3px; font-size: 10.5px; color: var(--muted); }
+.rpOsa span { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: visible; }
+.rpLeg { font-size: 12px; color: var(--muted); font-weight: 500; }
+.rpLeg b { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 8px; vertical-align: -1px; }
+.rpDovody { display: grid; grid-template-columns: minmax(0, auto) 1fr 28px; gap: 7px 10px; align-items: center; font-size: 13px; }
+.rpDovody .pas { height: 8px; border-radius: 4px; background: #e5484d; }
+.rpDovody .n { text-align: right; font-variant-numeric: tabular-nums; }
+.rpZoznam { display: flex; flex-direction: column; gap: 8px; }
+.rpK { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.rpK[open] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.rpK summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.rpK summary::-webkit-details-marker { display: none; }
+.rpK .bod { width: 9px; height: 9px; border-radius: 50%; background: var(--good); flex: none; }
+.rpK .bod.e { background: #e0a526; }
+.rpK .txt { flex: 1; min-width: 0; }
+.rpK .cas { font-weight: 700; font-size: 15.5px; font-variant-numeric: tabular-nums; }
+.rpK .sum { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rpK .sum.e { color: #d99a1e; }
+.rpK .zn { display: flex; gap: 4px; flex: none; }
+.rpK .zn span { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.rpK .zn .f { background: var(--accent-soft); color: var(--accent); }
+.rpK .zn .z { background: color-mix(in srgb, #e8913f 18%, transparent); color: #e8913f; }
+.rpK .zn .zl { background: var(--good-soft); color: var(--good); }
+.rpK .sip { color: var(--muted); transition: transform .2s; flex: none; }
+.rpK[open] .sip { transform: rotate(180deg); }
+.rpK.prazdna { opacity: .6; }
+.rpSkup { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.rpDet { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+.rpLiev .t { display: flex; justify-content: space-between; margin-bottom: 6px; } .rpLiev .t span:last-child { color: var(--muted); }
+.rpLiev .b { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; background: var(--chip); }
+.rpLiev .b i { background: var(--accent); } .rpLiev .b u { background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.rpPol { display: flex; gap: 10px; align-items: flex-start; }
+.rpPol > b { width: 14px; flex: none; text-align: center; }
+.rpPol a { color: inherit; text-decoration: none; font-weight: 600; } .rpPol a:hover { text-decoration: underline; }
+.rpPol .m { color: var(--muted); }
+.rpTab { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; background: var(--bg); border-radius: 10px; overflow: hidden; }
+.rpTab th { text-align: right; font-size: 10.5px; color: var(--muted); font-weight: 700; padding: 7px 8px; letter-spacing: .05em; }
+.rpTab td { text-align: right; padding: 6px 8px; border-top: 1px solid var(--line); }
+.rpTab th:first-child, .rpTab td:first-child { text-align: left; }
+.rpTab .nula { color: var(--muted); opacity: .6; }
+.rpTab .chyba td { color: #d99a1e; }
+.rpPozn { font-size: 12.5px; color: var(--muted); }
+.rpViac { align-self: center; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px; cursor: pointer; }
+@media (max-width: 760px) {
+  .rpObal { padding-left: 14px; padding-right: 14px; gap: 14px; }
+  .rpHlava { flex-wrap: wrap; } .rpRozsah { flex-basis: 100%; } .rpRozsah button { flex: 1; }
+  .rpHlava h2 { font-size: 30px; }
+  .rpKpi { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .rpKpi > div { padding: 10px 6px; text-align: center; } .rpKpi > div:last-child { display: none; }
+  .rpKpi .l { font-size: 9px; letter-spacing: .04em; } .rpKpi .c { font-size: 22px; } .rpKpi .p { display: none; }
+  .rpDva { grid-template-columns: 1fr; }
+  .rpGraf { height: 90px; }
+}
+
 /* ---------- prihlásenie ---------- */
 dialog { border: 0; border-radius: 20px; padding: 0; width: min(420px, calc(100% - 32px)); background: var(--card); color: var(--text);
   box-shadow: 0 20px 60px rgba(0,0,0,.3); }
@@ -637,6 +723,16 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 </main>
 </div>
 
+<section class="report" id="report" hidden aria-label="Kontroly">
+  <div class="rpObal">
+    <div class="rpHlava">
+      <button type="button" class="rpSpat" id="rpSpat" aria-label="Späť">‹</button>
+      <div class="tit"><h2>Kontroly</h2><div class="pod" id="rpPod"></div></div>
+      <div class="rpRozsah" id="rpRozsah"><button type="button" data-r="1" class="on">Dnes</button><button type="button" data-r="7">7 dní</button><button type="button" data-r="30">30 dní</button></div>
+    </div>
+    <div id="rpObsah"></div>
+  </div>
+</section>
 <dialog id="dlg">
   <form class="dlg" id="loginForm" method="dialog">
     <svg class="dlgLogo" viewBox="0 0 520 246" role="img" aria-label="Ostrovid"><use href="#ovLockup" width="520" height="288.4"/></svg>
@@ -1430,6 +1526,157 @@ $("zobrazenie").onclick = () => { S.zobrazenie = S.zobrazenie === "zoznam" ? "mr
 $("logo").onclick = () => { scrollTo({ top: 0 }); location.reload(); };
 $("logo").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); location.reload(); } };
 $("kritBtn").onclick = () => { S.krit = !S.krit; ulozVolby(); vykresli(); };
+// ======================================================================
+//  REPORT KONTROL – čo sa stalo pri každej kontrole (kontroly.json zapisuje strazca.py)
+// ======================================================================
+const RP = { data: null, rozsah: 1, viac: 0 };
+const rpCas = (iso, opt) => new Intl.DateTimeFormat("sk-SK", { timeZone: "Europe/Bratislava", ...opt }).format(new Date(iso));
+const rpDen = (iso) => rpCas(iso, { year: "numeric", month: "2-digit", day: "2-digit" });
+const rpHod = (iso) => rpCas(iso, { hour: "2-digit", minute: "2-digit" });
+const rpNazov = (k) => RP.data?.nazvy?.[k] || ZDROJE[k]?.nazov || k;
+const rpSum = (k, pole) => Object.values(k.s || {}).reduce((x, s) => x + (s[pole] || 0), 0);
+const rpChyby = (k) => Object.entries(k.s || {}).filter(([, s]) => s.e).map(([kl]) => kl);
+function rpDovod(d) {
+  const t = d.toLowerCase();
+  if (t.startsWith("model") || t.startsWith("nie je to") || t.includes(" cross")) return "Model";
+  if (t.startsWith("palivo") || t.startsWith("plug-in")) return "Palivo / pohon";
+  if (t.endsWith(" km")) return "Nad 70 000 km";
+  if (t.startsWith("ročník")) return "Ročník";
+  if (t.startsWith("cena")) return "Cena";
+  if (t.startsWith("motor")) return "Motor";
+  if (t.startsWith("výbava")) return "Výbava";
+  if (t.startsWith("iná značka")) return "Iná značka";
+  return d;
+}
+const rpTrv = (s) => s == null ? "" : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+function rpZhrnutie(k) {
+  const n = rpSum(k, "n"), f = rpSum(k, "f"), z = (k.zm || []).length, zl = (k.zl || []).length;
+  const casti = [];
+  if (n) casti.push(`${n} ${n === 1 ? "nový" : n <= 4 ? "nové" : "nových"}${f ? `, ${f} vo filtri` : ""}`);
+  if (z) casti.push(`${z} ${z === 1 ? "zmizlo" : z <= 4 ? "zmizli" : "zmizlo"}`);
+  if (zl) casti.push(`${zl} zlacnené`);
+  (k.zl || []).slice(0, 1).forEach((c) => casti.push(`▼ ${udaje({ title: c.t }).nadpis} −${eur(c.z - c.na)}`));
+  return casti.join(" · ") || "Bez zmien";
+}
+function rpKarta(k, sDnom) {
+  const ch = rpChyby(k), f = rpSum(k, "f"), z = (k.zm || []).length, zl = (k.zl || []).length, n = rpSum(k, "n");
+  const cas = sDnom ? `${rpCas(k.c, { weekday: "short" })} ${rpCas(k.c, { day: "numeric", month: "numeric" })} · ${rpHod(k.c)}` : rpHod(k.c);
+  const sum = ch.length ? `${ch.map(rpNazov).join(", ")} sa ${ch.length === 1 ? "nenačítala" : "nenačítali"}${n || z ? " · " + rpZhrnutie(k) : ""}` : rpZhrnutie(k);
+  const prazdna = !n && !z && !zl && !ch.length && !(k.sk || []).length;
+  // detail
+  const nove = (k.nove || []).map((c) => `<div class="rpPol"><b class="${c.d ? "rp-x" : "rp-f"}">${c.d ? "✕" : "✓"}</b><div>${c.u ? `<a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.t)}</a>` : esc(c.t)}
+    <div class="m">${esc([rpNazov(c.s), c.y, c.km != null ? km(c.km) : "", c.p ? eur(c.p) : ""].filter(Boolean).join(" · "))}${c.d ? ` · <span class="rp-x">${esc(c.d)}</span>` : ""}</div></div></div>`).join("");
+  const zm = (k.zm || []).map((c) => `<div class="rpPol"><b class="rp-z">−</b><div>${c.u ? `<a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.t)}</a>` : esc(c.t)}
+    <div class="m">${esc([rpNazov(c.s), c.p ? eur(c.p) : "", c.od ? `v ponuke ${dniVPonuke({ predane: Date.parse(k.c), prvy_krat: Date.parse(c.od) })}` : ""].filter(Boolean).join(" · "))}</div></div></div>`).join("");
+  const zlh = (k.zl || []).map((c) => `<div class="rpPol"><b class="rp-zl">▼</b><div><a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.t)}</a>
+    <div class="m">${esc(rpNazov(c.s))} · ${eur(c.z)} → <b class="rp-zl">${eur(c.na)}</b></div></div></div>`).join("");
+  const sk = (k.sk || []).map((c) => `<div class="rpPol"><b class="rp-f">+</b><div>${c.u ? `<a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.t)}</a>` : esc(c.t)}<div class="m">${esc(rpNazov(c.s))}${c.p ? " · " + eur(c.p) : ""} · skladové</div></div></div>`).join("");
+  const riadky = Object.entries(k.s || {}).map(([kl, s]) => s.e
+    ? `<tr class="chyba"><td>● ${esc(rpNazov(kl))}</td><td colspan="4">nenačítala sa${s.t ? ` (${rpTrv(s.t)})` : ""}</td></tr>`
+    : `<tr><td><span class="rp-zl">●</span> ${esc(rpNazov(kl))}</td><td>${s.p ?? ""}</td><td class="${s.n ? "" : "nula"}">${s.n ?? "–"}</td><td class="${s.z ? "" : "nula"}">${s.z ?? (k.imp ? "–" : 0)}</td><td class="nula">${s.t ? rpTrv(s.t) : ""}</td></tr>`).join("");
+  const liev = n ? `<div class="rpLiev"><div class="t"><span>${n} ${n === 1 ? "nový inzerát" : n <= 4 ? "nové inzeráty" : "nových inzerátov"}</span><span>${f} ${f === 1 ? "prešiel" : f <= 4 && f ? "prešli" : "prešlo"} filtrom</span></div>
+    <div class="b"><i style="flex:${f}"></i><u style="flex:${n - f}"></u></div></div>` : "";
+  const det = `<div class="rpDet">${liev}${nove ? `<div style="display:flex;flex-direction:column;gap:8px">${nove}</div>` : ""}
+    ${zm || zlh || sk ? `<div style="display:flex;flex-direction:column;gap:8px">${zm}${zlh}${sk}</div>` : ""}
+    <table class="rpTab"><tr><th>STRÁNKA</th><th>PONUKA</th><th>NOVÉ</th><th>PREČ</th><th>ČAS</th></tr>${riadky}</table>
+    ${k.imp ? `<div class="rpPozn">Staršia kontrola – zo štatistiky sú známe len počty po stránkach.</div>` : k.d ? `<div class="rpPozn">Kontrola trvala ${rpTrv(k.d)}${k.v != null ? ` · v mojom výbere ${k.v} áut` : ""}.</div>` : ""}</div>`;
+  return `<details class="rpK${prazdna ? " prazdna" : ""}"><summary><span class="bod${ch.length ? " e" : ""}"></span>
+    <span class="txt"><div class="cas">${esc(cas)}</div><div class="sum${ch.length ? " e" : ""}">${esc(sum)}</div></span>
+    <span class="zn">${f ? `<span class="f">+${f}</span>` : ""}${z ? `<span class="z">−${z}</span>` : ""}${zl ? `<span class="zl">▼${zl}</span>` : ""}</span><span class="sip">⌄</span></summary>${det}</details>`;
+}
+function rpVykresli() {
+  const o = $("rpObsah");
+  document.querySelectorAll("#rpRozsah button").forEach((b) => b.classList.toggle("on", +b.dataset.r === RP.rozsah));
+  const s = stavKontroly();
+  $("rpPod").textContent = s && s.bezi ? "Práve prebieha kontrola…" : s ? `Ďalšia kontrola ${s.o <= 60 ? `o ${s.o} min` : `o ${Math.floor(s.t / 60)}:${String(s.t % 60).padStart(2, "0")}${s.k === 1 ? " zajtra" : ""}`}` : "";
+  if (!RP.data) { o.innerHTML = `<div class="prazdne">Načítavam…</div>`; return; }
+  const vsetky = RP.data.kontroly || [];
+  if (!vsetky.length) { o.innerHTML = `<div class="prazdne"><div class="velke">📋</div>Report sa začne zapisovať pri najbližšej kontrole.</div>`; return; }
+  const dnes = rpDen(new Date().toISOString());
+  const hranica = Date.now() - RP.rozsah * 864e5;
+  const vyber = vsetky.filter((k) => RP.rozsah === 1 ? rpDen(k.c) === dnes : Date.parse(k.c) >= hranica);
+  const plne = vyber.filter((k) => !k.imp);
+  const n = vyber.reduce((x, k) => x + rpSum(k, "n"), 0), f = vyber.reduce((x, k) => x + rpSum(k, "f"), 0);
+  const zm = vyber.flatMap((k) => k.zm || []), zl = vyber.flatMap((k) => k.zl || []);
+  const chybne = vyber.filter((k) => rpChyby(k).length).length;
+  const posl = [...vsetky].reverse().find((k) => k.v != null);
+  const trv = plne.filter((k) => k.d).map((k) => k.d);
+  const kpi = `<div class="rpKpi">
+    <div><div class="l">Nové inzeráty</div><div class="c">${n}</div><div class="p">vo všetkých stránkach</div></div>
+    <div><div class="l">Prešli filtrom</div><div class="c rp-f">${f}</div><div class="p">${n ? Math.round(f / n * 100) + " % z nových" : "&nbsp;"}</div></div>
+    <div><div class="l">Zmizli</div><div class="c rp-z">${zm.length}</div><div class="p">z môjho výberu</div></div>
+    <div><div class="l">Zlacnené</div><div class="c rp-zl">${zl.length}</div><div class="p">${zl.length ? "spolu −" + eur(zl.reduce((x, c) => x + (c.z - c.na), 0)) : "&nbsp;"}</div></div>
+    <div><div class="l">V mojom výbere</div><div class="c">${posl ? posl.v : S.auta.length}</div><div class="p">áut práve teraz</div></div></div>`;
+  // graf: dnes po kontrolách, inak po dňoch
+  let stlpce = [];
+  if (RP.rozsah === 1) stlpce = vyber.map((k) => ({ o: rpHod(k.c), n: rpSum(k, "n"), f: rpSum(k, "f"), z: (k.zm || []).length }));
+  else {
+    for (let i = RP.rozsah - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 864e5).toISOString(), den = rpDen(d);
+      const ks = vyber.filter((k) => rpDen(k.c) === den);
+      stlpce.push({ o: RP.rozsah === 7 ? rpCas(d, { weekday: "short" }) : rpCas(d, { day: "numeric" }), n: ks.reduce((x, k) => x + rpSum(k, "n"), 0), f: ks.reduce((x, k) => x + rpSum(k, "f"), 0), z: ks.reduce((x, k) => x + (k.zm || []).length, 0) });
+    }
+  }
+  const max = Math.max(1, ...stlpce.map((c) => Math.max(c.n, c.z)));
+  const krok = Math.ceil(stlpce.length / 8);
+  const graf = `<div class="rpBox"><h3>${RP.rozsah === 1 ? "Nové inzeráty po kontrolách" : "Nové inzeráty po dňoch"}<span class="rpLeg"><b style="background:var(--accent)"></b>vo filtri<b style="background:color-mix(in srgb, var(--muted) 55%, transparent)"></b>vyradené<b style="background:#e8913f"></b>zmizli</span></h3>
+    ${stlpce.length ? `<div class="rpGraf">${stlpce.map((c) => `<div class="st" title="${esc(c.o)}: ${c.n} nových, ${c.f} vo filtri, ${c.z} zmizlo"><div class="s" style="height:${c.n ? Math.max(4, c.n / max * 100) : 2}%">${c.n ? `<i class="vf" style="flex:${c.f}"></i><i class="vy" style="flex:${c.n - c.f}"></i>` : ""}</div>${c.z ? `<div class="zm" style="height:${Math.max(4, c.z / max * 100)}%"></div>` : ""}</div>`).join("")}</div>
+    <div class="rpOsa">${stlpce.map((c, i) => `<span>${i % krok === 0 ? esc(c.o) : ""}</span>`).join("")}</div>` : `<div class="rpPozn">Dnes ešte neprebehla žiadna kontrola.</div>`}</div>`;
+  const dov = {};
+  plne.forEach((k) => (k.nove || []).forEach((c) => { if (c.d) { const d = rpDovod(c.d); dov[d] = (dov[d] || 0) + 1; } }));
+  const dovZ = Object.entries(dov).sort((a, b) => b[1] - a[1]);
+  const dmax = Math.max(1, ...dovZ.map((d) => d[1]));
+  const dovody = `<div class="rpBox"><h3>Prečo filter vyradil nové inzeráty</h3>${dovZ.length
+    ? `<div class="rpDovody">${dovZ.map(([d, c]) => `<span>${esc(d)}</span><div class="pas" style="width:${c / dmax * 100}%"></div><span class="n">${c}</span>`).join("")}</div>`
+    : `<div class="rpPozn">${plne.length ? "Za toto obdobie filter nič nevyradil." : "Dôvody sa začnú zbierať od najbližšej kontroly."}</div>`}</div>`;
+  const zoradene = [...vyber].reverse();
+  const limit = 40 + RP.viac;
+  // po sebe idúce kontroly bez zmien sa zlúčia do jedného riadku
+  const bloky = [];
+  zoradene.slice(0, limit).forEach((k) => {
+    const prazdna = !rpSum(k, "n") && !(k.zm || []).length && !(k.zl || []).length && !(k.sk || []).length && !rpChyby(k).length;
+    const posl = bloky[bloky.length - 1];
+    if (prazdna && posl && posl.prazdne) posl.k.push(k); else bloky.push(prazdna ? { prazdne: true, k: [k] } : { k: [k] });
+  });
+  const rpCasK = (k) => RP.rozsah !== 1 ? `${rpCas(k.c, { weekday: "short" })} ${rpCas(k.c, { day: "numeric", month: "numeric" })} · ${rpHod(k.c)}` : rpHod(k.c);
+  const html = bloky.map((b) => !b.prazdne || b.k.length === 1 ? rpKarta(b.k[0], RP.rozsah !== 1)
+    : `<div class="rpK prazdna"><div class="rpSkup"><span class="bod"></span><span class="txt"><div class="cas">${esc(rpCasK(b.k[b.k.length - 1]))} – ${esc(RP.rozsah !== 1 && rpDen(b.k[0].c) === rpDen(b.k[b.k.length - 1].c) ? rpHod(b.k[0].c) : rpCasK(b.k[0]))}</div><div class="sum">${b.k.length} ${b.k.length <= 4 ? "kontroly" : "kontrol"} bez zmien</div></span></div></div>`).join("");
+  const zoznam = `<div class="rpZoznam">${html}</div>
+    ${zoradene.length > limit ? `<button type="button" class="rpViac" id="rpViac">Zobraziť ďalšie (${zoradene.length - limit})</button>` : ""}`;
+  const info = `<div class="rpPozn">${vyber.length} ${vyber.length === 1 ? "kontrola" : vyber.length <= 4 && vyber.length ? "kontroly" : "kontrol"}${chybne ? ` · stránka sa nenačítala pri ${chybne} z nich` : " · všetky v poriadku"}${trv.length ? ` · priemerne ${rpTrv(Math.round(trv.reduce((a, b) => a + b, 0) / trv.length))}` : ""}</div>`;
+  o.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${kpi}<div class="rpDva">${graf}${dovody}</div>${info}${zoznam}</div>`;
+  const v = $("rpViac"); if (v) v.onclick = () => { RP.viac += 60; rpVykresli(); };
+  // najnovšia kontrola s udalosťou je rozbalená
+  const prva = o.querySelector(".rpK:not(.prazdna)"); if (prva && RP.rozsah === 1) prva.open = true;
+}
+async function otvorReport() {
+  const r = $("report");
+  if (!r.hidden) return;
+  r.hidden = false; requestAnimationFrame(() => r.classList.add("otvoreny"));
+  document.documentElement.style.overflow = "hidden";
+  if (location.hash !== "#kontroly") history.pushState({ report: 1 }, "", "#kontroly");
+  RP.viac = 0; rpVykresli();
+  try {
+    const odp = await fetch("kontroly.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
+    RP.data = odp.ok ? await odp.json() : { kontroly: [] };
+  } catch { RP.data = RP.data || { kontroly: [] }; }
+  rpVykresli();
+}
+function zavriReport(zHistorie = false) {
+  const r = $("report");
+  if (r.hidden) return;
+  r.classList.remove("otvoreny"); document.documentElement.style.overflow = "";
+  setTimeout(() => { r.hidden = true; }, 200);
+  if (!zHistorie && location.hash === "#kontroly") history.back();
+}
+$("aktualizacia").onclick = otvorReport;
+$("infoStav").onclick = otvorReport;
+$("rpSpat").onclick = () => zavriReport();
+$("rpRozsah").onclick = (e) => { const b = e.target.closest("[data-r]"); if (b) { RP.rozsah = +b.dataset.r; RP.viac = 0; rpVykresli(); $("report").scrollTop = 0; } };
+addEventListener("popstate", () => { if (location.hash !== "#kontroly") zavriReport(true); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") zavriReport(); });
+if (location.hash === "#kontroly") history.replaceState(null, "", location.pathname + location.search);
+
 const prepniTab = (t) => { if (t !== S.tab) { S.skupiny = []; S.stranka = ""; ulozVolby(); } S.tab = t; vykresli(); scrollTo({ top: 0 }); };
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-vyradene]")) prepniTab("vyradene");
