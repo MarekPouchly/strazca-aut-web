@@ -1222,13 +1222,17 @@ select.chip {
   html.nahlad .hornyPas { gap: 10px; }
   /* jeden riadok nástrojov: hľadanie + Filtre (zoradenie, zobrazenie, obdobie, model, výbava, prevodovka sú v paneli) */
   html.nahlad .nastroje { display: flex !important; gap: 8px; align-items: center; }
-  html.nahlad .nastroje > .filtrRiadok, html.nahlad .nastroje > .zoradBox, html.nahlad .nastroje > #zobrazenie, html.nahlad .nastroje > #predRozsah { display: none !important; }
-  html.nahlad .nastroje .hladat-box { flex: 1; min-width: 0; height: 44px; }
-  html.nahlad .filtreBtn { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; flex: none; position: relative; font-weight: 600; }
+  html.nahlad .nastroje > .filtrRiadok, html.nahlad .nastroje > .zoradBox, html.nahlad .nastroje > #predRozsah { display: none !important; }
+  html.nahlad .nastroje .hladat-box { flex: 1 1 0; width: auto; min-width: 0; height: 44px; }
+  html.nahlad .nastroje .hladat-box input { min-width: 0; width: 100%; }
+  html.nahlad .nastroje { flex-wrap: nowrap; }
+  html.nahlad .filtreBtn { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 12px; flex: none; position: relative; font-weight: 600; }
   html.nahlad .filtreBtn svg { width: 20px; height: 20px; }
   html.nahlad .filtreBtn .odz { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: var(--fs-popisok); font-weight: 800; display: inline-grid; place-items: center; }
   html.nahlad .filtreBtn .odz[hidden] { display: none; }
   html.nahlad .plavFiltre { display: none !important; }
+  html.nahlad .nastroje .chip.ikona#zobrazenie { width: 44px; height: 44px; flex: none; border-radius: 12px; }
+  html.nahlad #sekZobr { display: none; }
   @media (max-width: 359px) { html.nahlad .filtreBtn { padding: 0 12px; } html.nahlad .filtreBtn .t { display: none; } }
   html.nahlad .nahladSek { display: block; }
   html.nahlad .nahladSek[hidden] { display: none; }
