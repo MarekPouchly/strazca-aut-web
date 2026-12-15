@@ -2580,8 +2580,7 @@ function vykresli() {
   });
   const nove = S.auta.filter(jeNove), skladNove = S.sklad.filter(jeNove);
   $("pVsetky").textContent = S.auta.length;
-  // číslo pri Nové = len nové autá; dnešné zlacnenia (autá, ktoré už boli v ponuke) ohlási červená bodka,
-  // ktorá zmizne, keď si záložku Nové otvoríš
+  // dnešné zlacnenia (autá, ktoré už boli v ponuke) – započítané do čísla pri Dnes
   const zlNove = S.auta.concat(S.sklad).filter((a) => zlacDnes(a) && !jeNove(a));
   const zlKluc = (a) => a.url + "|" + a.zlac.kedy;
   // videné: v zariadení (localStorage) + u prihláseného aj v jeho účte, takže stačí pozrieť na jednom zariadení
@@ -2594,7 +2593,10 @@ function vykresli() {
   }
   $("bNove").hidden = !zlNove.some((a) => !videne.includes(zlKluc(a)));
   $("bNove").title = "Dnes zlacnené autá";
-  $("pNove").textContent = nove.length + skladNove.length; $("pNove").classList.toggle("nove", nove.length + skladNove.length > 0);
+  // číslo pri Dnes = nové autá + autá, ktoré dnes zlacneli (bodka je už zbytočná)
+  const nDnes = nove.length + skladNove.length + zlNove.length;
+  $("bNove").hidden = true;
+  $("pNove").textContent = nDnes; $("pNove").classList.toggle("nove", nDnes > 0);
   $("pObl").textContent = obl.length;
   // ★ obľúbené autá, ktoré zlacneli odkedy si ich uložil: zlatý banner hore a červená bodka pri Obľúbených,
   // kým ich neuvidíš (otvorením Obľúbených alebo zavretím bannera)
