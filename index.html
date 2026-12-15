@@ -679,13 +679,11 @@ select.chip {
 @media (max-width: 520px) { .oblBaner { grid-template-columns: auto minmax(0, 1fr) auto; } .oblBaner .obPozri { grid-column: 2 / 4; justify-self: start; } .oblBaner .obZavri { grid-row: 1; grid-column: 3; } }
 /* ✦ v záložke Dnes: čo pribudlo od poslednej návštevy */
 /* auto, ktoré v záložke Dnes pribudlo od poslednej návštevy: modrý okraj, raz za necelé 3 s jemne pulzne (ako zelená bodka) */
-.karta.cerstve { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); animation: cerstvePulz 2.6s ease-out infinite; }
-@keyframes cerstvePulz {
-  0% { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
-  40% { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 10px transparent; }
-  100% { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 0 transparent; }
-}
-@media (prefers-reduced-motion: reduce) { .karta.cerstve { animation: none; } }
+.karta.cerstve::after { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none;
+  border: 2px solid var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent);
+  opacity: 0; animation: cerstveDych 2.4s ease-in-out infinite; }
+@keyframes cerstveDych { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }   /* „dýchanie“ – okraj sa plynulo objaví a zmizne */
+@media (prefers-reduced-motion: reduce) { .karta.cerstve::after { animation: none; opacity: 1; } }
 .zlHist { margin-top: 2px; font-size: var(--fs-drobne); font-weight: 600; color: var(--good); font-variant-numeric: tabular-nums; }
 .stitok.prec { background: var(--danger); }
 /* auto predané dnes: červený štítok na fotke, červený okraj karty a zvýraznený riadok „Predané dnes, pred 1 h“ */
