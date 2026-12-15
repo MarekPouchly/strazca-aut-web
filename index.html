@@ -2995,28 +2995,6 @@ function rpVykresli() {
     <div><div class="l">Zmizli</div><div class="c rp-z">${zm.length}</div><div class="p">z môjho výberu</div></div>
     <div><div class="l">Zlacnené</div><div class="c rp-zl">${zl.length}</div><div class="p">${zl.length ? "spolu −" + eur(zl.reduce((x, c) => x + (c.z - c.na), 0)) : "&nbsp;"}</div></div>
     <div><div class="l">V mojom výbere</div><div class="c">${posl ? posl.v : S.auta.length}</div><div class="p">áut práve teraz</div></div></div>`;
-  // graf: dnes po kontrolách, inak po dňoch
-  let stlpce = [];
-  if (RP.rozsah === 1) stlpce = vyber.map((k) => ({ o: rpHod(k.c), n: rpSum(k, "n"), f: rpSum(k, "f"), z: (k.zm || []).length }));
-  else {
-    for (let i = RP.rozsah - 1; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 864e5).toISOString(), den = rpDen(d);
-      const ks = vyber.filter((k) => rpDen(k.c) === den);
-      stlpce.push({ o: RP.rozsah === 7 ? rpCas(d, { weekday: "short" }) : rpCas(d, { day: "numeric" }), n: ks.reduce((x, k) => x + rpSum(k, "n"), 0), f: ks.reduce((x, k) => x + rpSum(k, "f"), 0), z: ks.reduce((x, k) => x + (k.zm || []).length, 0) });
-    }
-  }
-  const max = Math.max(1, ...stlpce.map((c) => Math.max(c.n, c.z)));
-  const krok = Math.ceil(stlpce.length / (innerWidth < 500 ? 4 : innerWidth < 800 ? 6 : 8));   // popisy osi sa nesmú prekrývať
-  const graf = `<div class="rpBox"><h3>${RP.rozsah === 1 ? "Nové inzeráty po kontrolách" : "Nové inzeráty po dňoch"}<span class="rpLeg"><b style="background:var(--accent)"></b>vo filtri<b style="background:color-mix(in srgb, var(--muted) 55%, transparent)"></b>vyradené<b style="background:#e8913f"></b>zmizli</span></h3>
-    ${stlpce.length ? `<div class="rpGraf">${stlpce.map((c) => `<div class="st" title="${esc(c.o)}: ${c.n} nových, ${c.f} vo filtri, ${c.z} zmizlo"><div class="s" style="height:${c.n ? Math.max(4, c.n / max * 100) : 2}%">${c.n ? `<i class="vf" style="flex:${c.f}"></i><i class="vy" style="flex:${c.n - c.f}"></i>` : ""}</div>${c.z ? `<div class="zm" style="height:${Math.max(4, c.z / max * 100)}%"></div>` : ""}</div>`).join("")}</div>
-    <div class="rpOsa">${stlpce.map((c, i) => `<span>${i % krok === 0 ? esc(c.o) : ""}</span>`).join("")}</div>` : `<div class="rpPozn">Dnes ešte neprebehla žiadna kontrola.</div>`}</div>`;
-  const dov = {};
-  plne.forEach((k) => (k.nove || []).forEach((c) => { if (c.d) { const d = rpDovod(c.d); dov[d] = (dov[d] || 0) + 1; } }));
-  const dovZ = Object.entries(dov).sort((a, b) => b[1] - a[1]);
-  const dmax = Math.max(1, ...dovZ.map((d) => d[1]));
-  const dovody = `<div class="rpBox"><h3>Prečo filter vyradil nové inzeráty</h3>${dovZ.length
-    ? `<div class="rpDovody">${dovZ.map(([d, c]) => `<span>${esc(d)}</span><div class="pas" style="width:${c / dmax * 100}%"></div><span class="n">${c}</span>`).join("")}</div>`
-    : `<div class="rpPozn">${plne.length ? "Za toto obdobie filter nič nevyradil." : "Dôvody sa začnú zbierať od najbližšej kontroly."}</div>`}</div>`;
   const zoradene = [...vyber].reverse();
   const limit = 40 + RP.viac;
   // po sebe idúce kontroly bez zmien sa zlúčia do jedného riadku
@@ -3036,7 +3014,7 @@ function rpVykresli() {
   const zdrH = RP.data.zdravie === undefined ? "" : zdr.length
     ? `<div class="zdrBox zle"><b>⚠ Kontrola zdravia – ${zdr.length === 1 ? "1 problém" : zdr.length + (zdr.length <= 4 ? " problémy" : " problémov")}</b>${zdr.map((p) => `<div>${esc(p.text)} <small>· od ${esc(rpCas(p.od, { day: "numeric", month: "numeric" }))} ${esc(rpHod(p.od))}${p.pocet > 1 ? `, ${p.pocet}× po sebe` : ""}</small></div>`).join("")}</div>`
     : `<div class="zdrBox ok">✓ Všetko funguje – stránky predajcov sa načítavajú a údaje sú úplné.</div>`;
-  o.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${zdrH}${kpi}<div class="rpDva">${graf}${dovody}</div>${info}${zoznam}</div>`;
+  o.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${zdrH}${kpi}${info}${zoznam}</div>`;
   const v = $("rpViac"); if (v) v.onclick = () => { RP.viac += 60; rpVykresli(); };
   // najnovšia kontrola s udalosťou je rozbalená
   const prva = o.querySelector(".rpK:not(.prazdna)"); if (prva && RP.rozsah === 1) prva.open = true;
