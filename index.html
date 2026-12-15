@@ -1229,6 +1229,7 @@ select.chip {
   html.nahlad .filtreBtn .odz { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: var(--fs-popisok); font-weight: 800; display: inline-grid; place-items: center; }
   html.nahlad .filtreBtn .odz[hidden] { display: none; }
   html.nahlad .plavFiltre { display: none !important; }
+  @media (max-width: 359px) { html.nahlad .filtreBtn { padding: 0 12px; } html.nahlad .filtreBtn .t { display: none; } }
   html.nahlad .nahladSek { display: block; }
   html.nahlad .nahladSek[hidden] { display: none; }
   html.nahlad .volby { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px; }
@@ -2722,9 +2723,8 @@ function vykresli() {
   } else if (S.tab === "predane") {
     // „Najnovšie“ = naposledy predané; posledné dni veľké karty, zvyšok riadky, staršie mesiace zbalené
     const zoznam = filtruj(predZdroj());
-    // prepínač Všetko / Jazdené / Skladové s počtami
-    const typy = [["vsetko", "Všetko", predZdroj("vsetko").length], ["jazdene", "Jazdené", S.predane.length], ["sklad", "Skladové", (S.predaneSklad || []).length]];
-    const typH = `<div class="predTypy">${typy.map(([t, n, c]) => `<button type="button" data-ptyp="${t}"${(S.predTyp || "vsetko") === t ? ` class="on"` : ""}>${n}<span>${c}</span></button>`).join("")}</div>`;
+    // prepínač Všetko / Jazdené / Skladové je zatiaľ skrytý (ukazujú sa všetky predané)
+    const typH = "";
     if (S.zoradit === "najnovsie") zoznam.sort((x, y) => y.predane - x.predane);
     const R = [1, 7, 30].includes(S.predR) ? S.predR : 30, DEN = 864e5, teraz = Date.now();
     const vR = zoznam.filter((a) => teraz - a.predane <= R * DEN), starsie = zoznam.filter((a) => teraz - a.predane > R * DEN);
