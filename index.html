@@ -2714,6 +2714,8 @@ function vykresli() {
         S.cerstveK = new Set(vsetkyDnes.filter((a) => cas(a) > bol).map((a) => a.k));
         // prvé inzeráty dňa (dnes si tu ešte nebol, alebo je nové úplne všetko) sa nezvýrazňujú – všetko je aj tak nové
         if (bol < dnesOd() || S.cerstveK.size === vsetkyDnes.length) S.cerstveK = new Set();
+        // ukážka: odkaz s ?ukazka=dnes zvýrazní prvé 3 dnešné autá bez ohľadu na poslednú návštevu
+        if (new URLSearchParams(location.search).get("ukazka") === "dnes") S.cerstveK = new Set(vsetkyDnes.slice(0, 3).map((a) => a.k));
         try { localStorage.setItem("dnesVidene", String(Date.now())); } catch (e) {}
         ulozDnesUcet(Date.now());
       }
@@ -3261,6 +3263,7 @@ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (
   if (t) { nastavTab(t); vykresli(); scrollTo({ top: 0 }); }
 });
 try { await nacitajAuta(); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
+if (new URLSearchParams(location.search).get("ukazka") === "dnes") nastavTab("nove");   // ukážka otvorí rovno Dnes
 vykresli();
 // úvodná obrazovka: oko žmurkne, biela hviezda zo zrenice sa oddelí a ako približujúca sa planéta
 // preletí oblúkom doprava a späť cez ľavý okraj preč; čierne pozadie pritom zmizne a ukáže sa stránka
