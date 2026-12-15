@@ -2482,7 +2482,7 @@ function karta(a, obl, vyradene = false) {
     !zmizlo && !mimo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
     oZl ? `<span class="stitok oblZlStitok">★ ▼ ${eur(oZl.o)}</span>` : !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(stara - a.price)}${zlacDnes(a) ? " dnes" : ""}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
-    a.zoSkladu ? `<span class="stitok skladS">Sklad</span>` : "",
+    a.zoSkladu ? `<span class="stitok skladS">Skladovka</span>` : "",
     a.predane && a.predane >= dnesOd() ? `<span class="stitok predDnes">DNES</span>` : "",
   ].join("");
   const foto = a.predane && a.foto ? `<img src="${esc(a.foto)}" alt="" loading="lazy" onerror="this.remove()">` : a.img ? `<img src="${esc(zmensena(a.img, 600))}" srcset="${esc(zmensena(a.img, 300))} 300w, ${esc(zmensena(a.img, 600))} 600w, ${esc(zmensena(a.img, 900))} 900w"
