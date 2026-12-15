@@ -2044,7 +2044,27 @@ function pripojOblubene() {
   S.moze = false;
   document.documentElement.classList.toggle("spravca", jeSpravca());
   if (u && u.emailVerified) zistiPravo(u, true);
+  odoberajVidene();
   vykresli();
+}
+// zlacnené, ktoré prihlásený už videl – videne/<uid>/zl (každý vidí len svoje)
+let odhlasitVidene = null;
+function odoberajVidene() {
+  if (odhlasitVidene) { odhlasitVidene(); odhlasitVidene = null; }
+  S.zlVideneUcet = null;
+  const u = S.user;
+  if (!S.fb || !u || !u.emailVerified) return;
+  const { D, db } = S.fb;
+  odhlasitVidene = D.onValue(D.ref(db, `videne/${u.uid}/zl`), (snap) => {
+    const v = snap.val(); S.zlVideneUcet = Array.isArray(v) ? v : v ? Object.values(v) : [];
+    vykresli();
+  }, (e) => { console.warn("Videné zlacnenia sa nenačítali z účtu", e); });
+}
+function ulozVideneUcet(videne) {
+  const u = S.user;
+  if (!S.fb || !u || !u.emailVerified) return;
+  S.zlVideneUcet = videne;
+  S.fb.D.set(S.fb.D.ref(S.fb.db, `videne/${u.uid}/zl`), videne).catch((e) => console.warn("Videné zlacnenia sa neuložili do účtu", e));
 }
 // obľúbené sú verejné – vidí ich každý, aj neprihlásený
 function odoberajOblubene() {
@@ -2496,10 +2516,13 @@ function vykresli() {
   // ktorá zmizne, keď si záložku Nové otvoríš
   const zlNove = S.auta.concat(S.sklad).filter((a) => zlacDnes(a) && !jeNove(a));
   const zlKluc = (a) => a.url + "|" + a.zlac.kedy;
+  // videné: v zariadení (localStorage) + u prihláseného aj v jeho účte, takže stačí pozrieť na jednom zariadení
   let videne = []; try { videne = JSON.parse(localStorage.getItem("zlVidene") || "[]"); } catch (e) {}
+  if (S.zlVideneUcet) videne = [...new Set(videne.concat(S.zlVideneUcet))];
   if (S.tab === "nove" && zlNove.some((a) => !videne.includes(zlKluc(a)))) {
     videne = [...new Set(videne.concat(zlNove.map(zlKluc)))].slice(-200);
     try { localStorage.setItem("zlVidene", JSON.stringify(videne)); } catch (e) {}
+    ulozVideneUcet(videne);
   }
   $("bNove").hidden = !zlNove.some((a) => !videne.includes(zlKluc(a)));
   $("bNove").title = "Dnes zlacnené autá";
