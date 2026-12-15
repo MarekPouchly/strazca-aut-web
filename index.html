@@ -2475,12 +2475,13 @@ function filtruj(zoznam, ajFiltre = true) {
 const FAJKA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const VYB_NAZOV = { sklo: "Vyhrievané čelné sklo", sedadla: "Vyhrievané sedadlá", volant: "Vyhrievaný volant", tazne: "Ťažné zariadenie" };
 const MODELY_NAVRCHU = 6;   // ďalšie modely sa v bočnom paneli rozbalia
+const MODELY_PRVE = ["Octavia", "Karoq"];   // najväčší záujem – vždy hore v zozname modelov
 function chipy() {
   // filter podľa modelu (dá sa vybrať viac naraz) a podľa výbavy
   const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "predane" ? S.predane : S.tab === "nove" ? S.auta.concat(S.sklad).filter(jeNove) : S.auta;
   const pocty = {};
   zdroj.forEach((a) => { if (a.skupina) pocty[a.skupina] = (pocty[a.skupina] || 0) + 1; });
-  const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || pocty[y] - pocty[x]);
+  const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || ((MODELY_PRVE.indexOf(x) + 1 || 99) - (MODELY_PRVE.indexOf(y) + 1 || 99)) || pocty[y] - pocty[x]);
   if (zdroj.length) S.skupiny = S.skupiny.filter((x) => pocty[x]);
   S.stranka = "";
   const navyse = skupiny.length - MODELY_NAVRCHU;
