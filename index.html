@@ -677,6 +677,10 @@ select.chip {
 .oblBaner .obPozri { height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #e2a52a; color: #2b1f00; font-weight: 700; font-size: var(--fs-vedlajsie); cursor: pointer; }
 .oblBaner .obZavri { width: 36px; height: 36px; border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; }
 @media (max-width: 520px) { .oblBaner { grid-template-columns: auto minmax(0, 1fr) auto; } .oblBaner .obPozri { grid-column: 2 / 4; justify-self: start; } .oblBaner .obZavri { grid-row: 1; grid-column: 3; } }
+/* ✦ v záložke Dnes: čo pribudlo od poslednej návštevy */
+.sekNadpis.cerstva .pocet { background: var(--accent); color: #fff; }
+.sekNadpis.cerstva span:first-child { color: var(--accent); }
+.stitok.cerstvyS { background: var(--accent); color: #fff; box-shadow: 0 0 0 2px color-mix(in srgb, #fff 35%, transparent); }
 .zlHist { margin-top: 2px; font-size: var(--fs-drobne); font-weight: 600; color: var(--good); font-variant-numeric: tabular-nums; }
 .stitok.prec { background: var(--danger); }
 /* auto predané dnes: červený štítok na fotke, červený okraj karty a zvýraznený riadok „Predané dnes, pred 1 h“ */
@@ -2114,12 +2118,13 @@ function pripojOblubene() {
 let odhlasitVidene = null;
 function odoberajVidene() {
   if (odhlasitVidene) { odhlasitVidene(); odhlasitVidene = null; }
-  S.zlVideneUcet = null;
+  S.zlVideneUcet = null; S.dnesVideneUcet = 0;
   const u = S.user;
   if (!S.fb || !u || !u.emailVerified) return;
   const { D, db } = S.fb;
-  odhlasitVidene = D.onValue(D.ref(db, `videne/${u.uid}/zl`), (snap) => {
-    const v = snap.val(); S.zlVideneUcet = Array.isArray(v) ? v : v ? Object.values(v) : [];
+  odhlasitVidene = D.onValue(D.ref(db, `videne/${u.uid}`), (snap) => {
+    const w = snap.val() || {}, v = w.zl; S.zlVideneUcet = Array.isArray(v) ? v : v ? Object.values(v) : [];
+    S.dnesVideneUcet = +w.dnes || 0;
     vykresli();
   }, (e) => { console.warn("Videné zlacnenia sa nenačítali z účtu", e); });
 }
@@ -2128,6 +2133,13 @@ function ulozVideneUcet(videne) {
   if (!S.fb || !u || !u.emailVerified) return;
   S.zlVideneUcet = videne;
   S.fb.D.set(S.fb.D.ref(S.fb.db, `videne/${u.uid}/zl`), videne).catch((e) => console.warn("Videné zlacnenia sa neuložili do účtu", e));
+}
+// kedy si prihlásený naposledy otvoril záložku Dnes (videne/<uid>/dnes)
+function ulozDnesUcet(t) {
+  const u = S.user;
+  if (!S.fb || !u || !u.emailVerified) return;
+  S.dnesVideneUcet = t;
+  S.fb.D.set(S.fb.D.ref(S.fb.db, `videne/${u.uid}/dnes`), t).catch((e) => console.warn("Návšteva Dnes sa neuložila do účtu", e));
 }
 // obľúbené sú verejné – vidí ich každý, aj neprihlásený
 function odoberajOblubene() {
@@ -2445,6 +2457,7 @@ function karta(a, obl, vyradene = false) {
     `<span class="stitok prec">✕ ${esc(a.dovod)}</span>`, jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
   ].join("") : [
     !zmizlo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
+    S.cerstveK && S.cerstveK.has(a.k) ? `<span class="stitok cerstvyS">✦ Pribudlo</span>` : "",
     oZl ? `<span class="stitok oblZlStitok">★ ▼ ${eur(oZl.o)}</span>` : !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(stara - a.price)}${zlacDnes(a) ? " dnes" : ""}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
     a.predane && a.predane >= dnesOd() ? `<span class="stitok predDnes">DNES</span>` : "",
@@ -2685,12 +2698,35 @@ function vykresli() {
       : `${zoznam.length} áut`;
     const sek = (t, n, trieda = "") => `<div class="sekNadpis${trieda}"><span>${t}</span><span class="pocet">${n}</span></div>`;
     const kk = (zz) => zz.map((a) => karta(a, S.obl[kluc(a.k)])).join("");
-    const viacSekcii = [zoznam, zSklad, zZlac].filter((z) => z.length).length > 1;
-    html = (viacSekcii
-      ? (zoznam.length ? sek("Jazdené a predvádzacie", zoznam.length) + kk(zoznam) : "")
-        + (zSklad.length ? sek("Skladové nové autá", zSklad.length) + kk(zSklad) : "")
-        + (zZlac.length ? sek("Zlacnené dnes", zZlac.length, " zlac") + kk(zZlac) : "")
-      : kk(zoznam) + kk(zSklad) + kk(zZlac)) ||
+    // čo pribudlo od poslednej návštevy záložky Dnes: zvýrazní sa pri prvom príchode, potom sa čas návštevy uloží
+    let cerstveH = "", zoz = zoznam, zsk = zSklad, zzl = zZlac;
+    if (S.tab === "nove") {
+      if (S.poslTab !== "nove") {
+        let bol = 0; try { bol = +localStorage.getItem("dnesVidene") || 0; } catch (e) {}
+        bol = Math.max(bol, S.dnesVideneUcet || 0);   // prihlásený: posledná návšteva z ktoréhokoľvek zariadenia
+        S.dnesBol = bol;
+        const cas = (a) => Math.max(+a.prvy_krat || 0, a.zlac && zlNove.includes(a) ? a.zlac.kedy : 0);
+        const vsetkyDnes = [...zoznam, ...zSklad, ...zZlac];
+        S.cerstveK = new Set(vsetkyDnes.filter((a) => cas(a) > bol).map((a) => a.k));
+        // prvé inzeráty dňa (dnes si tu ešte nebol, alebo je nové úplne všetko) sa nezvýrazňujú – všetko je aj tak nové
+        if (bol < dnesOd() || S.cerstveK.size === vsetkyDnes.length) S.cerstveK = new Set();
+        try { localStorage.setItem("dnesVidene", String(Date.now())); } catch (e) {}
+        ulozDnesUcet(Date.now());
+      }
+      const cer = (z) => z.filter((a) => S.cerstveK.has(a.k)), n = S.cerstveK.size;
+      const odKedy = S.dnesBol >= dnesOd() ? ` od ${new Date(S.dnesBol).toLocaleTimeString("sk-SK", { hour: "numeric", minute: "2-digit" })}` : "";
+      if (n) {
+        cerstveH = sek(`Pribudlo${odKedy || " od poslednej návštevy"}`, n, " cerstva") + kk([...cer(zoznam), ...cer(zSklad), ...cer(zZlac)]);
+        const bez = (z) => z.filter((a) => !S.cerstveK.has(a.k)); zoz = bez(zoznam); zsk = bez(zSklad); zzl = bez(zZlac);
+      }
+    } else S.cerstveK = null;
+    S.poslTab = S.tab;
+    const viacSekcii = [zoz, zsk, zzl].filter((z) => z.length).length > 1;
+    html = cerstveH + (viacSekcii
+      ? (zoz.length ? sek(cerstveH ? "Predtým videné – jazdené" : "Jazdené a predvádzacie", zoz.length) + kk(zoz) : "")
+        + (zsk.length ? sek("Skladové nové autá", zsk.length) + kk(zsk) : "")
+        + (zzl.length ? sek("Zlacnené dnes", zzl.length, " zlac") + kk(zzl) : "")
+      : (cerstveH && (zoz.length || zsk.length || zzl.length) ? sek("Predtým videné", zoz.length + zsk.length + zzl.length) : "") + kk(zoz) + kk(zsk) + kk(zzl)) ||
       (S.tab === "nove"
         ? `<div class="prazdne"><svg class="oko" viewBox="0 0 200 120" aria-hidden="true"><path d="M6 60C45 8 155 8 194 60C155 112 45 112 6 60Z" fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="miter" stroke-miterlimit="10"/><circle cx="100" cy="60" r="36" fill="currentColor" mask="url(#okoMaska)"/></svg><br>Zatiaľ nič nové – sledujem ďalej.</div>`
         : `<div class="prazdne"><div class="velke">🔍</div>Filtru nevyhovuje žiadne auto.</div>`);
