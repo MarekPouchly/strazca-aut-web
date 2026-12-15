@@ -678,9 +678,14 @@ select.chip {
 .oblBaner .obZavri { width: 36px; height: 36px; border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; }
 @media (max-width: 520px) { .oblBaner { grid-template-columns: auto minmax(0, 1fr) auto; } .oblBaner .obPozri { grid-column: 2 / 4; justify-self: start; } .oblBaner .obZavri { grid-row: 1; grid-column: 3; } }
 /* ✦ v záložke Dnes: čo pribudlo od poslednej návštevy */
-.sekNadpis.cerstva .pocet { background: var(--accent); color: #fff; }
-.sekNadpis.cerstva span:first-child { color: var(--accent); }
-.stitok.cerstvyS { background: var(--accent); color: #fff; box-shadow: 0 0 0 2px color-mix(in srgb, #fff 35%, transparent); }
+/* auto, ktoré v záložke Dnes pribudlo od poslednej návštevy: modrý okraj, raz za necelé 3 s jemne pulzne (ako zelená bodka) */
+.karta.cerstve { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); animation: cerstvePulz 2.6s ease-out infinite; }
+@keyframes cerstvePulz {
+  0% { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  40% { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .karta.cerstve { animation: none; } }
 .zlHist { margin-top: 2px; font-size: var(--fs-drobne); font-weight: 600; color: var(--good); font-variant-numeric: tabular-nums; }
 .stitok.prec { background: var(--danger); }
 /* auto predané dnes: červený štítok na fotke, červený okraj karty a zvýraznený riadok „Predané dnes, pred 1 h“ */
@@ -2457,7 +2462,6 @@ function karta(a, obl, vyradene = false) {
     `<span class="stitok prec">✕ ${esc(a.dovod)}</span>`, jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
   ].join("") : [
     !zmizlo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
-    S.cerstveK && S.cerstveK.has(a.k) ? `<span class="stitok cerstvyS">✦ Pribudlo</span>` : "",
     oZl ? `<span class="stitok oblZlStitok">★ ▼ ${eur(oZl.o)}</span>` : !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(stara - a.price)}${zlacDnes(a) ? " dnes" : ""}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
     a.predane && a.predane >= dnesOd() ? `<span class="stitok predDnes">DNES</span>` : "",
@@ -2472,7 +2476,7 @@ function karta(a, obl, vyradene = false) {
   const pridane = a.predane ? "" : a.prvy_krat ? pred(a.prvy_krat) : "";
   const predDnes = a.predane && a.predane >= dnesOd();
   const predaneTxt = a.predane ? `Predané ${predDnes ? "dnes, " : ""}${pred(a.predane)}${a.prvy_krat ? ` · v ponuke ${dniVPonuke(a)}` : ""}` : "";
-  return `<article class="karta${oZl ? " oblZlK" : ""}${zmizlo ? " zmiznute" : ""}${a.predane ? " predaneK" : ""}${predDnes ? " predDnesK" : ""}">
+  return `<article class="karta${S.cerstveK && S.cerstveK.has(a.k) ? " cerstve" : ""}${oZl ? " oblZlK" : ""}${zmizlo ? " zmiznute" : ""}${a.predane ? " predaneK" : ""}${predDnes ? " predDnesK" : ""}">
     <div class="fotobox">
       <div class="foto"><span class="bez">Bez fotky</span>${foto}
         <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}${vyradene ? "" : vybStitky(a)}</div>
@@ -2713,20 +2717,14 @@ function vykresli() {
         try { localStorage.setItem("dnesVidene", String(Date.now())); } catch (e) {}
         ulozDnesUcet(Date.now());
       }
-      const cer = (z) => z.filter((a) => S.cerstveK.has(a.k)), n = S.cerstveK.size;
-      const odKedy = S.dnesBol >= dnesOd() ? ` od ${new Date(S.dnesBol).toLocaleTimeString("sk-SK", { hour: "numeric", minute: "2-digit" })}` : "";
-      if (n) {
-        cerstveH = sek(`Pribudlo${odKedy || " od poslednej návštevy"}`, n, " cerstva") + kk([...cer(zoznam), ...cer(zSklad), ...cer(zZlac)]);
-        const bez = (z) => z.filter((a) => !S.cerstveK.has(a.k)); zoz = bez(zoznam); zsk = bez(zSklad); zzl = bez(zZlac);
-      }
     } else S.cerstveK = null;
     S.poslTab = S.tab;
     const viacSekcii = [zoz, zsk, zzl].filter((z) => z.length).length > 1;
     html = cerstveH + (viacSekcii
-      ? (zoz.length ? sek(cerstveH ? "Predtým videné – jazdené" : "Jazdené a predvádzacie", zoz.length) + kk(zoz) : "")
+      ? (zoz.length ? sek("Jazdené a predvádzacie", zoz.length) + kk(zoz) : "")
         + (zsk.length ? sek("Skladové nové autá", zsk.length) + kk(zsk) : "")
         + (zzl.length ? sek("Zlacnené dnes", zzl.length, " zlac") + kk(zzl) : "")
-      : (cerstveH && (zoz.length || zsk.length || zzl.length) ? sek("Predtým videné", zoz.length + zsk.length + zzl.length) : "") + kk(zoz) + kk(zsk) + kk(zzl)) ||
+      : kk(zoz) + kk(zsk) + kk(zzl)) ||
       (S.tab === "nove"
         ? `<div class="prazdne"><svg class="oko" viewBox="0 0 200 120" aria-hidden="true"><path d="M6 60C45 8 155 8 194 60C155 112 45 112 6 60Z" fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="miter" stroke-miterlimit="10"/><circle cx="100" cy="60" r="36" fill="currentColor" mask="url(#okoMaska)"/></svg><br>Zatiaľ nič nové – sledujem ďalej.</div>`
         : `<div class="prazdne"><div class="velke">🔍</div>Filtru nevyhovuje žiadne auto.</div>`);
