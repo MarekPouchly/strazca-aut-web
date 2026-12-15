@@ -1546,7 +1546,8 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   pointer-events: none;
 }
 .uvod.rozbal .uvodHviezda { opacity: 1; }
-.uvod.prec { opacity: 0; pointer-events: none; }
+.uvod.prec { opacity: 0; pointer-events: none; transition: opacity .5s cubic-bezier(.4, 0, .2, 1); }
+.uvod.prec .uvodObsah { transform: translate(-50%, -50%) scale(1.04); transition: transform .5s cubic-bezier(.4, 0, .2, 1); }
 .dlgLogo { display: block; width: 190px; height: auto; align-self: center; color: var(--text); margin: 2px 0 0; }
 .dlgPod {
   display: flex;
@@ -3358,41 +3359,13 @@ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (
 try { await nacitajAuta(); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
 if (new URLSearchParams(location.search).get("ukazka") === "dnes") nastavTab("nove");   // ukážka otvorí rovno Dnes
 vykresli();
-// úvodná obrazovka: oko žmurkne, biela hviezda zo zrenice sa oddelí a ako približujúca sa planéta
-// preletí oblúkom doprava a späť cez ľavý okraj preč; čierne pozadie pritom zmizne a ukáže sa stránka
+// úvodná obrazovka: oko žmurkne a potom sa úvod plynule rozplynie do stránky
 function odchodUvodu() {
   const u = $("uvod"); if (!u) return;
   const koniec = () => u.remove();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { u.classList.add("prec"); setTimeout(koniec, 400); return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { u.classList.add("prec"); setTimeout(koniec, 500); return; }
   u.classList.add("zmurk");
-  setTimeout(() => {
-    const r = u.querySelector(".uvodOko").getBoundingClientRect(), hv = u.querySelector(".uvodHviezda");
-    const k0 = r.width / 200, cx = r.left + 113 * k0, cy = r.top + 45 * k0;
-    const W = innerWidth, H = innerHeight;
-    const kKoniec = Math.max(W, H) * 1.6 / 38;                 // na konci je hviezda väčšia ako obrazovka
-    const R = { x: W * 0.88, y: Math.min(cy + H * 0.14, H * 0.85) }, L = { x: -19 * kKoniec * 1.05, y: Math.min(cy + H * 0.18, H * 0.9) };
-    const A = [[cx, cy], [cx + W * 0.3, cy - H * 0.02], [R.x, R.y - H * 0.07], [R.x, R.y]];
-    const Bc = [[R.x, R.y], [R.x, R.y + H * 0.06], [W * 0.4, L.y], [L.x, L.y]];
-    const bez = (q, t) => { const m = 1 - t; return [0, 1].map((i) => m*m*m*q[0][i] + 3*m*m*t*q[1][i] + 3*m*t*t*q[2][i] + t*t*t*q[3][i]); };
-    const T = 780, TA = 0.33, t0 = performance.now();   // TA = podiel času na cestu doprava
-    const krok = (t) => {
-      const p = Math.min(1, (t - t0) / T);
-      // doprava rovnomerne, po otočke stále rýchlejšie (rovnomerne zrýchlený pohyb)
-      let x, y;
-      if (p < TA) [x, y] = bez(A, p / TA);
-      else { const q = (p - TA) / (1 - TA); [x, y] = bez(Bc, 0.3 * q + 0.7 * q * q); }
-      const k = k0 * Math.pow(kKoniec / k0, Math.pow(p, 1.25));            // rast: stále rýchlejší
-      hv.style.transform = `translate(${x}px, ${y}px) rotate(${p * 200}deg) scale(${k})`;
-      // čím väčšia, tým priesvitnejšia – veľká biela plocha nebije do očí
-      const sv = Math.min(1, Math.max(0, (p - 0.45) / 0.4)); hv.style.opacity = (1 - 0.85 * sv * sv * (3 - 2 * sv)).toFixed(3);
-      const z = Math.min(1, Math.max(0, (p - 0.35) / 0.45));              // pozadie mizne v druhej polovici letu
-      u.style.backgroundColor = `rgba(14, 14, 16, ${1 - z * z * (3 - 2 * z)})`;
-      if (p < 1) requestAnimationFrame(krok); else koniec();
-    };
-    hv.style.transform = `translate(${cx}px, ${cy}px) scale(${k0})`;
-    u.classList.add("rozbal");
-    requestAnimationFrame(krok);
-  }, 200);
+  setTimeout(() => { u.classList.add("prec"); setTimeout(koniec, 600); }, 260);
 }
 setTimeout(odchodUvodu, Math.max(0, 450 - performance.now()));
 initFirebase().catch((e) => { console.error(e); $("ucetBtn").hidden = true; });
