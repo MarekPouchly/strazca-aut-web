@@ -1237,8 +1237,9 @@ select.chip {
   html.nahlad .volby button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   /* Predané: prepínač Všetko/Jazdené/Skladové menší, bez extra riadku pre obdobie */
   /* prepínač Všetko/Jazdené/Skladové: na celú šírku, zarovnaný s hľadaním, rovnaké tvary ako ovládanie nad ním */
-  html.nahlad .predTypy { display: grid; grid-template-columns: repeat(3, 1fr); justify-self: stretch; width: 100%; gap: 2px; padding: 3px; margin: 0 0 4px;
+  html.nahlad .predTypy { display: grid; grid-template-columns: repeat(3, 1fr); justify-self: stretch; width: 100%; gap: 2px; padding: 3px; margin: 0;
     border-radius: 12px; background: var(--card); }
+  html.nahlad .predTypy + .sekNadpis { margin-top: 6px; }
   html.nahlad .predTypy button { height: 36px; padding: 0 6px; border-radius: 9px; justify-content: center; font-weight: 600; }
   html.nahlad .predTypy button.on { background: color-mix(in srgb, var(--accent) 22%, var(--card)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
   html.nahlad .predTypy button.on span { background: var(--accent); color: #fff; }
