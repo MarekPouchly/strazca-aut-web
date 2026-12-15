@@ -659,6 +659,13 @@ select.chip {
 .stitok.novy { background: var(--accent); }
 .stitok.lacnejsie { background: var(--good); }
 .stitok.mimoF { background: #6b7280; }
+.stitok.skladS { background: #0e8a6a; }
+.predTypy { grid-column: 1 / -1; display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.predTypy button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted);
+  font: inherit; font-size: var(--fs-ovladanie); font-weight: 600; cursor: pointer; }
+.predTypy button span { font-size: var(--fs-popisok); font-weight: 700; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 18%, transparent); }
+.predTypy button.on { background: var(--accent); color: #fff; } .predTypy button.on span { background: rgba(255, 255, 255, .25); }
+@media (max-width: 959px) { .predTypy { display: flex; } .predTypy button { flex: 1; justify-content: center; padding: 0 8px; } }
 .kde.mimoInfo { color: var(--muted); font-style: italic; }
 .sekNadpis.zlac .pocet { background: var(--good); color: #fff; }
 /* ★ obľúbené auto zlacnelo: zlatá karta, zlatý štítok a pás nad názvom, banner nad zoznamom */
@@ -2044,6 +2051,8 @@ async function nacitajAuta() {
   S.vyradene = (d.vyradene || []).map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.sklad = (d.sklad || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.predane = (d.predane || []).map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) || 0, predane: Date.parse(a.predane) || 0 }));
+  // skladové autá, ktoré zmizli z ponuky (predané alebo rezervované)
+  S.predaneSklad = (d.predane_sklad || []).map((a) => ({ ...a, zoSkladu: 1, skupina: a.skupina || skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) || 0, predane: Date.parse(a.predane) || 0 }));
   S.aktualizovane = Date.parse(d.aktualizovane);
   S.problemy = d.problemy || [];   // kontrola zdravia (zmena webu predajcu, chyby čítania)
   await nacitajZlacnene();
@@ -2060,7 +2069,7 @@ async function nacitajZlacnene() {
       if (!x.zoz.some((d) => d.z === e.z && d.na === e.na)) x.zoz.push({ kedy: t, z: e.z, na: e.na });   // každé zníženie zvlášť
       m.set(e.u, x);
     }
-    for (const a of S.auta.concat(S.sklad, S.predane)) {
+    for (const a of S.auta.concat(S.sklad, S.predane, S.predaneSklad || [])) {
       // + trvalá história cien z kontroly (a.ceny = [[čas, cena], …]) – každé zníženie oproti predošlej cene
       const k30 = m.get(a.url), x = { z: k30 ? k30.z : 0, kedy: k30 ? k30.kedy : 0, zoz: k30 ? [...k30.zoz] : [] };
       const h = Array.isArray(a.ceny) ? a.ceny : [];
@@ -2076,6 +2085,8 @@ async function nacitajZlacnene() {
 }
 // pôvodná (vyššia) cena auta, ak zlacnelo – zo záznamov kontrol, inak z údaja predajcu
 const staraCena = (a) => a.zlac ? a.zlac.z : a.cena_povodna && a.price && a.price < a.cena_povodna ? a.cena_povodna : 0;
+// Predané: Všetko / Jazdené / Skladové (výber v záložke Predané, platí aj pre štatistiku)
+const predZdroj = (typ = S.predTyp || "vsetko") => typ === "jazdene" ? S.predane : typ === "sklad" ? (S.predaneSklad || []) : S.predane.concat(S.predaneSklad || []);
 const zlacDnes = (a) => !!(a.zlac && a.zlac.kedy >= dnesOd());
 // obľúbené auto, ktoré zlacnelo odkedy si ho uložil (cena pri uložení je v oblubene/<k>/auto/price)
 function oblZlac(a, o) {
@@ -2466,6 +2477,7 @@ function karta(a, obl, vyradene = false) {
     !zmizlo && !mimo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
     oZl ? `<span class="stitok oblZlStitok">★ ▼ ${eur(oZl.o)}</span>` : !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(stara - a.price)}${zlacDnes(a) ? " dnes" : ""}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
+    a.zoSkladu ? `<span class="stitok skladS">Skladovka</span>` : "",
     a.predane && a.predane >= dnesOd() ? `<span class="stitok predDnes">DNES</span>` : "",
   ].join("");
   const foto = a.predane && a.foto ? `<img src="${esc(a.foto)}" alt="" loading="lazy" onerror="this.remove()">` : a.img ? `<img src="${esc(zmensena(a.img, 600))}" srcset="${esc(zmensena(a.img, 300))} 300w, ${esc(zmensena(a.img, 600))} 600w, ${esc(zmensena(a.img, 900))} 900w"
@@ -2524,7 +2536,7 @@ const MODELY_NAVRCHU = 6;   // ďalšie modely sa v bočnom paneli rozbalia
 const MODELY_PRVE = ["Octavia", "Octavia Combi", "Karoq"];   // najväčší záujem – vždy hore v zozname modelov
 function chipy() {
   // filter podľa modelu (dá sa vybrať viac naraz) a podľa výbavy
-  const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "predane" ? S.predane : S.tab === "nove" ? S.auta.concat(S.sklad).filter(jeNove) : S.auta;
+  const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "predane" ? predZdroj() : S.tab === "nove" ? S.auta.concat(S.sklad).filter(jeNove) : S.auta;
   const pocty = {};
   zdroj.forEach((a) => { if (a.skupina) pocty[a.skupina] = (pocty[a.skupina] || 0) + 1; });
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || ((MODELY_PRVE.indexOf(x) + 1 || 99) - (MODELY_PRVE.indexOf(y) + 1 || 99)) || pocty[y] - pocty[x]);
@@ -2596,7 +2608,7 @@ function vykresli() {
   // obľúbené: aktuálne údaje, ak je auto stále v ponuke; inak posledný uložený stav
   // obľúbené, ktoré nie je medzi aktuálnymi: predané (je v Predaných), mimo filtra (predajca ho stále ponúka,
   // len už nespĺňa kritériá – napr. Octavia 85 kW), inak zmizlo z ponuky
-  const vPredanych = new Map(S.predane.map((a) => [kluc(a.k), a]));
+  const vPredanych = new Map(predZdroj("vsetko").map((a) => [kluc(a.k), a]));
   const vVyradenych = new Map(S.vyradene.map((a) => [kluc(a.k), a]));
   const obl = Object.entries(S.obl).map(([k, o]) => {
     const a = vAktualnych.get(k);
@@ -2645,8 +2657,8 @@ function vykresli() {
     <button type="button" class="obZavri" data-oblzavri aria-label="Zavrieť">×</button></div>` : "";
   $("pSklad").textContent = S.sklad.length;
   // predané: červený odznak s počtom áut predaných dnes (ako pri Nové); keď dnes nič, sivý celkový počet
-  const predDnes = S.predane.filter((a) => a.predane >= dnesOd()).length;
-  $("pPred").textContent = predDnes || S.predane.length; $("pPred").classList.toggle("nove", predDnes > 0);
+  const predDnes = predZdroj("vsetko").filter((a) => a.predane >= dnesOd()).length;
+  $("pPred").textContent = predDnes || predZdroj("vsetko").length; $("pPred").classList.toggle("nove", predDnes > 0);
   $("pPred").title = predDnes ? `Dnes predané: ${predDnes}` : "";
   nastavStav();
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
@@ -2674,7 +2686,10 @@ function vykresli() {
       `<div class="prazdne"><div class="velke">🔍</div>${S.sklad.length ? "Filtru nevyhovuje žiadne auto." : "Skladové autá sa objavia po najbližšej kontrole."}</div>`;
   } else if (S.tab === "predane") {
     // „Najnovšie“ = naposledy predané; posledné dni veľké karty, zvyšok riadky, staršie mesiace zbalené
-    const zoznam = filtruj(S.predane);
+    const zoznam = filtruj(predZdroj());
+    // prepínač Všetko / Jazdené / Skladové s počtami
+    const typy = [["vsetko", "Všetko", predZdroj("vsetko").length], ["jazdene", "Jazdené", S.predane.length], ["sklad", "Skladové", (S.predaneSklad || []).length]];
+    const typH = `<div class="predTypy">${typy.map(([t, n, c]) => `<button type="button" data-ptyp="${t}"${(S.predTyp || "vsetko") === t ? ` class="on"` : ""}>${n}<span>${c}</span></button>`).join("")}</div>`;
     if (S.zoradit === "najnovsie") zoznam.sort((x, y) => y.predane - x.predane);
     const R = [1, 7, 30].includes(S.predR) ? S.predR : 30, DEN = 864e5, teraz = Date.now();
     const vR = zoznam.filter((a) => teraz - a.predane <= R * DEN), starsie = zoznam.filter((a) => teraz - a.predane > R * DEN);
@@ -2689,12 +2704,12 @@ function vykresli() {
       const nazov = new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString("sk-SK", { month: "long", year: "numeric" });
       return `<details class="prMes"><summary><b>${esc(nazov[0].toUpperCase() + nazov.slice(1))}</b><span>${zz.length} ${zz.length === 1 ? "auto" : zz.length <= 4 ? "autá" : "áut"} · priemerne ${priemer(zz)} dní${zz.every((a) => a.stary) ? " · len údaje" : ""}</span><span class="sip">⌄</span></summary><div class="prRiadky">${zz.map(predRiadok).join("")}</div></details>`;
     }).join("");
-    html = zoznam.length ? ""
+    html = typH + (zoznam.length ? ""
       + (velke.length ? sek(R === 1 ? "Posledný deň" : "Posledný týždeň", velke.length) + velke.map((a) => karta(a, S.obl[kluc(a.k)])).join("") : "")
       + (riadky.length ? sek("Skôr", riadky.length, `priemerne ${priemer(riadky)} dní v ponuke`) + `<div class="prRiadky">${riadky.map(predRiadok).join("")}</div>` : "")
       + (!velke.length && !riadky.length ? `<div class="prazdne" style="padding:30px 20px">Za toto obdobie sa nič nepredalo.</div>` : "")
       + (mesH ? sek(`Staršie ako ${R === 1 ? "deň" : R === 30 ? "mesiac" : "týždeň"}`, starsie.length) + mesH : "")
-      : `<div class="prazdne"><div class="velke">🏁</div>${S.predane.length ? "Filtru nevyhovuje žiadne predané auto." : "Zatiaľ nič. Keď auto z vášho výberu zmizne z ponuky predajcu, objaví sa tu."}</div>`;
+      : `<div class="prazdne"><div class="velke">🏁</div>${predZdroj().length ? "Filtru nevyhovuje žiadne predané auto." : "Zatiaľ nič. Keď auto z vášho výberu zmizne z ponuky predajcu, objaví sa tu."}</div>`);
   } else if (S.tab === "vyradene") {
     const zoznam = filtruj(S.vyradene);
     info = `${zoznam.length} áut, ktoré filter vyradil – pri každom je dôvod`;
@@ -2785,7 +2800,7 @@ function dsPodobne(a) {
     .sort((x, y) => x[1] - y[1]).slice(0, 2).map(([b]) => b);
 }
 async function otvorDetail(k) {
-  const a = S.predane.find((x) => x.k === k); if (!a) return;
+  const a = predZdroj("vsetko").find((x) => x.k === k); if (!a) return;
   const st = $("detStr");
   if (st.hidden) {
     st.hidden = false; requestAnimationFrame(() => st.classList.add("otvoreny"));
@@ -2895,8 +2910,8 @@ function stSkupiny(zz, kluc) {
 }
 function vykresliStat() {
   document.querySelectorAll("#stRozsah button").forEach((b) => b.classList.toggle("on", +b.dataset.r === ST.r));
-  const zz = S.predane.filter((a) => a.prvy_krat && (!ST.r || Date.now() - a.predane <= ST.r * 864e5));
-  $("stPod").textContent = "Z áut vo vašom výbere, ktoré zmizli z ponuky";
+  const zz = predZdroj().filter((a) => a.prvy_krat && (!ST.r || Date.now() - a.predane <= ST.r * 864e5));
+  $("stPod").textContent = { vsetko: "Jazdené aj skladové autá, ktoré zmizli z ponuky", jazdene: "Jazdené autá z vášho výberu, ktoré zmizli z ponuky", sklad: "Skladové autá, ktoré zmizli z ponuky" }[S.predTyp || "vsetko"];
   if (!zz.length) { $("stObsah").innerHTML = `<div class="prazdne"><div class="velke">📊</div>Za toto obdobie zatiaľ nie sú žiadne predané autá.</div>`; return; }
   const med = median(zz.map(dniA)), zlac = zz.filter((a) => a.cena_povodna && a.price && a.price < a.cena_povodna).length;
   const farba = (d) => d <= med * 0.75 ? "var(--good)" : d <= med * 1.25 ? "#e0b03a" : "#e8913f";
@@ -3098,6 +3113,8 @@ if (location.hash === "#kontroly") history.replaceState(null, "", location.pathn
 
 const prepniTab = (t) => { nastavTab(t); vykresli(); scrollTo({ top: 0 }); };
 document.addEventListener("click", (e) => {
+  const pt = e.target.closest("[data-ptyp]");
+  if (pt) { S.predTyp = pt.dataset.ptyp; vykresli(); return; }
   if (e.target.closest("[data-oblpozri]")) prepniTab("oblubene");
   else if (e.target.closest("[data-oblzavri]")) { S.oblZavri = true; vykresli(); }
   else if (e.target.closest("[data-vyradene]")) prepniTab("vyradene");
