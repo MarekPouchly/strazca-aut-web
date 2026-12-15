@@ -654,6 +654,10 @@ select.chip {
 .stitok.novy { background: var(--accent); }
 .stitok.lacnejsie { background: var(--good); }
 .stitok.prec { background: var(--danger); }
+/* auto predané dnes: červený štítok na fotke, červený okraj karty a zvýraznený riadok „Predané dnes, pred 1 h“ */
+.stitok.predDnes { background: var(--danger); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.karta.predDnesK { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.karta.predDnesK .predInfo { color: var(--danger); font-weight: 600; }
 /* výbava z inzerátu (vyhrievané čelné sklo, ťažné) – vľavo dole na fotke */
 .vyb-stitky { position: absolute; z-index: 2; left: 10px; bottom: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 /* výbava ako farebné ikonky: sklo modrá, sedadlá oranžová, volant malinová, ťažné žltá */
@@ -2330,6 +2334,7 @@ function karta(a, obl, vyradene = false) {
     !zmizlo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
     !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(a.cena_povodna - a.price)}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
+    a.predane && a.predane >= dnesOd() ? `<span class="stitok predDnes">DNES</span>` : "",
   ].join("");
   const foto = a.predane && a.foto ? `<img src="${esc(a.foto)}" alt="" loading="lazy" onerror="this.remove()">` : a.img ? `<img src="${esc(zmensena(a.img, 600))}" srcset="${esc(zmensena(a.img, 300))} 300w, ${esc(zmensena(a.img, 600))} 600w, ${esc(zmensena(a.img, 900))} 900w"
     sizes="${S.zobrazenie === "zoznam" ? "(max-width: 640px) 36vw, 200px" : "(max-width: 640px) 100vw, 380px"}" data-o="${esc(a.img)}"
@@ -2339,8 +2344,9 @@ function karta(a, obl, vyradene = false) {
     u.motor, u.kw ? u.kw + " kW" : "", u.prev, u.awd ? "4×4" : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
   const zlava = !lacnejsie && a.katalog && a.price && a.katalog > a.price;
   const pridane = a.predane ? "" : a.prvy_krat ? pred(a.prvy_krat) : "";
-  const predaneTxt = a.predane ? `Predané ${pred(a.predane)}${a.prvy_krat ? ` · v ponuke ${dniVPonuke(a)}` : ""}` : "";
-  return `<article class="karta${zmizlo ? " zmiznute" : ""}${a.predane ? " predaneK" : ""}">
+  const predDnes = a.predane && a.predane >= dnesOd();
+  const predaneTxt = a.predane ? `Predané ${predDnes ? "dnes, " : ""}${pred(a.predane)}${a.prvy_krat ? ` · v ponuke ${dniVPonuke(a)}` : ""}` : "";
+  return `<article class="karta${zmizlo ? " zmiznute" : ""}${a.predane ? " predaneK" : ""}${predDnes ? " predDnesK" : ""}">
     <div class="fotobox">
       <div class="foto"><span class="bez">Bez fotky</span>${foto}
         <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}${vyradene ? "" : vybStitky(a)}</div>
