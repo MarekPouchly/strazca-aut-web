@@ -1977,8 +1977,8 @@ function udaje(a) {
   const kw = kwM && +kwM[1] >= 40 ? +kwM[1] : 0;
   let prev = a.prevodovka || "";
   if (!prev) {
-    if (/manu|\b\d?\s?MP\b|\bMT\b|\b6G\b|\bM[56]F?\b/i.test(t)) prev = "manuál";
-    else if (/automat|DSG|\bDS7\b|\b\d?AP\b|\bA7F?\b|CVT|\d-?st|gang|\bAT\b/i.test(t) || znacka === "Toyota") prev = "automat";
+    if (/manu|mech|\b\d?\s?MP\b|\bMT\b|\b6G\b|\bM[56]F?\b/i.test(t)) prev = "manuál";
+    else if (/auto[a-z]*mat|DSG|\bDS7\b|\b\d?AP\b|\bA7F?\b|CVT|\b[78]-?st|gang|\bAT\b/i.test(t) || znacka === "Toyota") prev = "automat";
   }
   const awd = /4mot|4x4|4×4|4motion/i.test(t);
   const nadpis = znacka && mod !== "Iné" ? [znacka, mod, kar].filter(Boolean).join(" ") : t;
