@@ -1503,6 +1503,15 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 .bodka { width: 7px; height: 7px; border-radius: 50%; background: #34c759; flex: none; display: inline-block; }
 .bodka.bezi { background: var(--accent); animation: pulz 1.2s ease-in-out infinite; }
 .bodka.problem { background: #e0a526; }
+/* zelená bodka: raz za necelé 3 s jemne „pulzne“ – Ostrovid je v strehu */
+.bodka:not(.bezi):not(.problem) { animation: bodkaPulz 2.6s ease-out infinite; }
+@keyframes bodkaPulz {
+  0% { box-shadow: 0 0 0 0 rgba(52, 199, 89, .6); transform: scale(1); }
+  12% { transform: scale(1.25); }
+  40% { box-shadow: 0 0 0 7px rgba(52, 199, 89, 0); transform: scale(1); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .bodka:not(.bezi):not(.problem) { animation: none; } }
 .stProblem { color: #d99a1e !important; opacity: 1 !important; font-weight: 600; }
 .zdrBox { border-radius: 14px; padding: 12px 14px; font-size: var(--fs-ovladanie); line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
 .zdrBox.ok { background: var(--good-soft); color: var(--good); }
@@ -2452,7 +2461,10 @@ function vykresli() {
   $("pNove").textContent = nove.length + skladNove.length; $("pNove").classList.toggle("nove", nove.length + skladNove.length > 0);
   $("pObl").textContent = obl.length;
   $("pSklad").textContent = S.sklad.length;
-  $("pPred").textContent = S.predane.length;
+  // predané: červený odznak s počtom áut predaných dnes (ako pri Nové); keď dnes nič, sivý celkový počet
+  const predDnes = S.predane.filter((a) => a.predane >= dnesOd()).length;
+  $("pPred").textContent = predDnes || S.predane.length; $("pPred").classList.toggle("nove", predDnes > 0);
+  $("pPred").title = predDnes ? `Dnes predané: ${predDnes}` : "";
   nastavStav();
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
   chipy();
