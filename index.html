@@ -1863,7 +1863,7 @@ const FILTRE_POLIA = ["skupiny", "lenSklo", "lenTazne", "lenSedadla", "lenVolant
 const filtreTeraz = () => Object.fromEntries(FILTRE_POLIA.map((k) => [k, S[k]]));
 const ulozVolby = () => {
   S.filtre = { ...(S.filtre || {}), [S.tab]: filtreTeraz() };
-  try { localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant, prev: S.prev, filtre: S.filtre })); } catch {}
+  try { localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant, prev: S.prev, filtre: S.filtre, tab: S.tab })); } catch {}
 };
 function nacitajFiltre(t) {
   const f = (S.filtre || {})[t] || {};
@@ -1883,6 +1883,7 @@ try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } cat
 // modely sa dajú vybrať viaceré naraz (staršie uložené voľby mali len jeden)
 if (!Array.isArray(S.skupiny)) S.skupiny = S.skupina ? [S.skupina] : [];
 if (S.prev !== "automat" && S.prev !== "manuál") S.prev = "";
+if (!["vsetky", "sklad", "nove", "oblubene", "predane", "vyradene"].includes(S.tab)) S.tab = "vsetky";
 if (S.filtre && S.filtre[S.tab]) nacitajFiltre(S.tab);   // staršie uložené voľby (bez S.filtre) patria úvodnej záložke
 S.krit = false;   // kritériá sú po každom otvorení skryté
 delete S.skupina;
@@ -2506,7 +2507,7 @@ function chipy() {
   const pocty = {};
   zdroj.forEach((a) => { if (a.skupina) pocty[a.skupina] = (pocty[a.skupina] || 0) + 1; });
   const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || ((MODELY_PRVE.indexOf(x) + 1 || 99) - (MODELY_PRVE.indexOf(y) + 1 || 99)) || pocty[y] - pocty[x]);
-  if (zdroj.length) S.skupiny = S.skupiny.filter((x) => pocty[x]);
+  S.skupiny.forEach((x) => { if (!pocty[x]) { pocty[x] = 0; skupiny.push(x); } });   // zvolené, hoci teraz bez áut – voľba ostáva
   S.stranka = "";
   const navyse = skupiny.length - MODELY_NAVRCHU;
   $("skupinyChips").innerHTML = skupiny.map((v, i) => {
