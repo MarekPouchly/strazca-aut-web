@@ -1995,7 +1995,7 @@ async function nacitajAuta() {
   S.problemy = d.problemy || [];   // kontrola zdravia (zmena webu predajcu, chyby čítania)
   await nacitajZlacnene();
 }
-// zlacnené autá: kontroly.json obsahuje za 30 dní každé zníženie ceny (z → na); priradíme ho autu podľa odkazu
+// zlacnené autá: z trvalej histórie cien (auta.json → ceny) a z kontrol za 30 dní (kontroly.json → zl, podľa odkazu)
 async function nacitajZlacnene() {
   try {
     const r = await fetch("kontroly.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
@@ -2007,8 +2007,18 @@ async function nacitajZlacnene() {
       if (!x.zoz.some((d) => d.z === e.z && d.na === e.na)) x.zoz.push({ kedy: t, z: e.z, na: e.na });   // každé zníženie zvlášť
       m.set(e.u, x);
     }
-    m.forEach((x) => x.zoz.sort((p, q) => p.kedy - q.kedy));
-    for (const a of S.auta.concat(S.sklad, S.predane)) { const x = m.get(a.url); a.zlac = x && a.price && a.price < x.z ? x : null; }
+    for (const a of S.auta.concat(S.sklad, S.predane)) {
+      // + trvalá história cien z kontroly (a.ceny = [[čas, cena], …]) – každé zníženie oproti predošlej cene
+      const k30 = m.get(a.url), x = { z: k30 ? k30.z : 0, kedy: k30 ? k30.kedy : 0, zoz: k30 ? [...k30.zoz] : [] };
+      const h = Array.isArray(a.ceny) ? a.ceny : [];
+      h.forEach(([c, p], i) => {
+        if (i) { const pred = h[i - 1][1], t = Date.parse(c) || 0;
+          if (p < pred && !x.zoz.some((d) => d.z === pred && d.na === p)) { x.zoz.push({ kedy: t, z: pred, na: p }); x.kedy = Math.max(x.kedy, t); } }
+        x.z = Math.max(x.z, i < h.length - 1 ? p : 0);
+      });
+      x.zoz.sort((p, q) => p.kedy - q.kedy);
+      a.zlac = x.zoz.length && a.price && a.price < x.z ? x : null;
+    }
   } catch (e) { /* bez kontrol sa zlacnenia len neukážu */ }
 }
 // pôvodná (vyššia) cena auta, ak zlacnelo – zo záznamov kontrol, inak z údaja predajcu
@@ -2380,7 +2390,7 @@ function karta(a, obl, vyradene = false) {
   const k = kluc(a.k), jeObl = !!obl, zmizlo = !!(obl && obl.zmizlo) || !!a.predane;
   const stara = staraCena(a), lacnejsie = !!stara, nZl = a.zlac ? a.zlac.zoz.length : 0;
   // viackrát zlacnené: celý vývoj ceny pod cenou, napr. „Zlacnené 2×: 29 990 → 29 290 → 28 990 €“
-  const zlHist = !zmizlo && nZl > 1 ? `<div class="zlHist">Zlacnené ${nZl}×: ${[a.zlac.zoz[0].z, ...a.zlac.zoz.map((d) => d.na)].map((c) => eur(c).replace(/\s*€$/, "")).join(" → ")} €</div>` : "";
+  const zlHist = !zmizlo && nZl > 1 ? `<div class="zlHist">Zlacnené ${nZl}×: ${(Array.isArray(a.ceny) && a.ceny.length > 1 ? a.ceny.map((x) => x[1]) : [a.zlac.zoz[0].z, ...a.zlac.zoz.map((d) => d.na)]).map((c) => eur(c).replace(/\s*€$/, "")).join(" → ")} €</div>` : "";
   const stitky = vyradene ? [
     `<span class="stitok prec">✕ ${esc(a.dovod)}</span>`, jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
   ].join("") : [
