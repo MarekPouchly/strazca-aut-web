@@ -1863,7 +1863,8 @@ const FILTRE_POLIA = ["skupiny", "lenSklo", "lenTazne", "lenSedadla", "lenVolant
 const filtreTeraz = () => Object.fromEntries(FILTRE_POLIA.map((k) => [k, S[k]]));
 const ulozVolby = () => {
   S.filtre = { ...(S.filtre || {}), [S.tab]: filtreTeraz() };
-  try { localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant, prev: S.prev, filtre: S.filtre, tab: S.tab })); } catch {}
+  // ukladá sa len zoradenie a zobrazenie – filtre a záložka sa po otvorení webu vždy začínajú odznova
+  try { localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, zobrazenie: S.zobrazenie })); } catch {}
 };
 function nacitajFiltre(t) {
   const f = (S.filtre || {})[t] || {};
@@ -1883,8 +1884,8 @@ try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } cat
 // modely sa dajú vybrať viaceré naraz (staršie uložené voľby mali len jeden)
 if (!Array.isArray(S.skupiny)) S.skupiny = S.skupina ? [S.skupina] : [];
 if (S.prev !== "automat" && S.prev !== "manuál") S.prev = "";
-if (!["vsetky", "sklad", "nove", "oblubene", "predane", "vyradene"].includes(S.tab)) S.tab = "vsetky";
-if (S.filtre && S.filtre[S.tab]) nacitajFiltre(S.tab);   // staršie uložené voľby (bez S.filtre) patria úvodnej záložke
+// po otvorení webu: záložka Jazdené a všetky filtre vynulované (aj staršie uložené voľby sa ignorujú)
+S.tab = "vsetky"; S.filtre = {}; S.stranka = ""; nacitajFiltre("vsetky");   // staršie uložené voľby (bez S.filtre) patria úvodnej záložke
 S.krit = false;   // kritériá sú po každom otvorení skryté
 delete S.skupina;
 // prevodovka z inzerátu („automat“ / „manuál“, prázdne = neuvedená); filter S.prev
