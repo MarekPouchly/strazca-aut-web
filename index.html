@@ -658,6 +658,8 @@ select.chip {
 }
 .stitok.novy { background: var(--accent); }
 .stitok.lacnejsie { background: var(--good); }
+.stitok.mimoF { background: #6b7280; }
+.kde.mimoInfo { color: var(--muted); font-style: italic; }
 .sekNadpis.zlac .pocet { background: var(--good); color: #fff; }
 /* ★ obľúbené auto zlacnelo: zlatá karta, zlatý štítok a pás nad názvom, banner nad zoznamom */
 .karta.oblZlK { border: 1.5px solid #e2a52a; box-shadow: 0 0 0 3px color-mix(in srgb, #e2a52a 22%, transparent), 0 10px 28px rgba(226, 165, 42, .16); }
@@ -2453,13 +2455,15 @@ function karta(a, obl, vyradene = false) {
   const z = ZDROJE[a.site] || { nazov: a.site, farba: "#666" };
   const k = kluc(a.k), jeObl = !!obl, zmizlo = !!(obl && obl.zmizlo) || !!a.predane;
   const stara = staraCena(a), lacnejsie = !!stara, nZl = a.zlac ? a.zlac.zoz.length : 0;
-  const oZl = oblZlac(a, obl);   // ★ obľúbené zlacnelo – zlatá karta
+  const oZl = oblZlac(a, obl);
+  const mimo = obl && obl.mimoFiltra;   // obľúbené, ktoré už nespĺňa filter (stále v ponuke)   // ★ obľúbené zlacnelo – zlatá karta
   // viackrát zlacnené: celý vývoj ceny pod cenou, napr. „Zlacnené 2×: 29 990 → 29 290 → 28 990 €“
   const zlHist = !zmizlo && nZl > 1 ? `<div class="zlHist">Zlacnené ${nZl}×: ${(Array.isArray(a.ceny) && a.ceny.length > 1 ? a.ceny.map((x) => x[1]) : [a.zlac.zoz[0].z, ...a.zlac.zoz.map((d) => d.na)]).map((c) => eur(c).replace(/\s*€$/, "")).join(" → ")} €</div>` : "";
   const stitky = vyradene ? [
     `<span class="stitok prec">✕ ${esc(a.dovod)}</span>`, jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
   ].join("") : [
-    !zmizlo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
+    mimo ? `<span class="stitok mimoF">Mimo filtra</span>` : "",
+    !zmizlo && !mimo && jeNove(a) ? `<span class="stitok novy">NOVÉ</span>` : "",
     oZl ? `<span class="stitok oblZlStitok">★ ▼ ${eur(oZl.o)}</span>` : !zmizlo && lacnejsie ? `<span class="stitok lacnejsie">▼ ${eur(stara - a.price)}${zlacDnes(a) ? " dnes" : ""}</span>` : "",
     !zmizlo && a.demo ? `<span class="stitok">Predvádzacie</span>` : "",
     a.predane && a.predane >= dnesOd() ? `<span class="stitok predDnes">DNES</span>` : "",
@@ -2489,7 +2493,8 @@ function karta(a, obl, vyradene = false) {
       <div class="spec">${spec}</div>
       <div class="kde">${esc(predajca(a.dealer) || z.nazov)}</div>
       ${jeObl && !vyradene ? `<div class="uloz-txt">★ ${esc(obl.pridal || "")}</div>` : ""}
-      ${zmizlo ? `<div class="kde${predaneTxt ? " predInfo" : ""}">${predaneTxt ? esc(predaneTxt) : "Pôvodný inzerát už nemusí fungovať"}</div>` : ""}
+      ${zmizlo ? `<div class="kde${predaneTxt ? " predInfo" : ""}">${predaneTxt ? esc(predaneTxt) : "Stiahnuté z ponuky – pôvodný inzerát už nemusí fungovať"}</div>` : ""}
+      ${mimo ? `<div class="kde mimoInfo">Stále v ponuke, ale mimo kritérií: ${esc(mimo)}</div>` : ""}
       ${a.predane ? `<button type="button" class="detailBtn" data-detail="${esc(a.k)}">${a.detail ? "Detail, výbava a popis ›" : "Detail ›"}</button>` : ""}
       ${jeObl ? `${S.moze ? `<textarea class="poznamka" rows="1" data-k="${k}" placeholder="Poznámka (napr. volať v pondelok)">${esc(obl.poznamka || "")}</textarea>`
           : (obl.poznamka ? `<div class="pridal">📝 ${esc(obl.poznamka)}</div>` : "")}` : ""}
@@ -2589,9 +2594,17 @@ function kriteria() {
 function vykresli() {
   const vAktualnych = new Map(S.auta.concat(S.sklad).map((a) => [kluc(a.k), a]));
   // obľúbené: aktuálne údaje, ak je auto stále v ponuke; inak posledný uložený stav
+  // obľúbené, ktoré nie je medzi aktuálnymi: predané (je v Predaných), mimo filtra (predajca ho stále ponúka,
+  // len už nespĺňa kritériá – napr. Octavia 85 kW), inak zmizlo z ponuky
+  const vPredanych = new Map(S.predane.map((a) => [kluc(a.k), a]));
+  const vVyradenych = new Map(S.vyradene.map((a) => [kluc(a.k), a]));
   const obl = Object.entries(S.obl).map(([k, o]) => {
     const a = vAktualnych.get(k);
-    return a ? { a, o } : { a: { ...o.auto, prvy_krat: Date.parse(o.auto.prvy_krat) || 0 }, o: { ...o, zmizlo: true } };
+    if (a) return { a, o };
+    const v = vVyradenych.get(k);
+    if (v) return { a: { ...o.auto, ...v }, o: { ...o, mimoFiltra: v.dovod || "nespĺňa kritériá" } };
+    const p = vPredanych.get(k);
+    return { a: { ...o.auto, prvy_krat: Date.parse(o.auto.prvy_krat) || 0, ...(p || {}) }, o: { ...o, zmizlo: true } };
   });
   const nove = S.auta.filter(jeNove), skladNove = S.sklad.filter(jeNove);
   $("pVsetky").textContent = S.auta.length;
