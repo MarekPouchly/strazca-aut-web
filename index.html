@@ -1517,6 +1517,8 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 }
 @media (prefers-reduced-motion: reduce) { .bodka:not(.bezi):not(.problem) { animation: none; } }
 .stProblem { color: #d99a1e !important; opacity: 1 !important; font-weight: 600; }
+.infoStav:has(.stRiadok2) { flex-wrap: wrap; row-gap: 2px; }
+.infoStav .stRiadok2 { flex-basis: 100%; padding-left: 15px; }   /* zarovnané pod text, nie pod bodku */
 .zdrBox { border-radius: 14px; padding: 12px 14px; font-size: var(--fs-ovladanie); line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
 .zdrBox.ok { background: var(--good-soft); color: var(--good); }
 .zdrBox.zle {
@@ -1899,8 +1901,9 @@ function stavKratky() {
   let dalsia = "";
   if (s) { const hm = `${Math.floor(s.t / 60)}:${String(s.t % 60).padStart(2, "0")}`; dalsia = ` · ďalšia ${s.o <= 60 ? `o ${s.o} min` : s.k === 1 ? `zajtra o ${hm}` : `o ${hm}`}`; }
   const pr = (S.problemy || []).length;
-  if (pr) return `<span class="bodka problem"></span><span class="stProblem">${pr === 1 ? "1 problém" : pr + (pr <= 4 ? " problémy" : " problémov")} – ťukni pre detail</span>`;
-  return `<span class="bodka"></span>Aktualizované ${esc(pred(S.aktualizovane))}${dalsia}`;
+  // pri probléme ostáva čas kontroly viditeľný, problém je v druhom riadku
+  const prH = pr ? `<span class="stProblem stRiadok2">${pr === 1 ? "1 problém" : pr + (pr <= 4 ? " problémy" : " problémov")} – ťukni pre detail</span>` : "";
+  return `<span class="bodka${pr ? " problem" : ""}"></span><span>Aktualizované ${esc(pred(S.aktualizovane))}${dalsia}</span>${prH}`;
 }
 function nastavStav() { $("aktualizacia").innerHTML = popisAktualizacie(); $("infoStav").innerHTML = stavKratky(); }
 let toastT;
