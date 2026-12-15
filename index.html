@@ -1858,11 +1858,32 @@ const S = {
   auta: [], vyradene: [], sklad: [], predane: [], aktualizovane: null, tab: "vsetky", hladat: "", zoradit: "najnovsie",
   skupiny: [], stranka: "", obl: {}, user: null, fb: null,
 };
-const ulozVolby = () => localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant, prev: S.prev }));
+// filtre (model, výbava, prevodovka) má každá záložka vlastné – S.filtre[záložka]
+const FILTRE_POLIA = ["skupiny", "lenSklo", "lenTazne", "lenSedadla", "lenVolant", "prev"];
+const filtreTeraz = () => Object.fromEntries(FILTRE_POLIA.map((k) => [k, S[k]]));
+const ulozVolby = () => {
+  S.filtre = { ...(S.filtre || {}), [S.tab]: filtreTeraz() };
+  try { localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, skupiny: S.skupiny, stranka: S.stranka, zobrazenie: S.zobrazenie, krit: S.krit, lenSklo: S.lenSklo, lenTazne: S.lenTazne, lenSedadla: S.lenSedadla, lenVolant: S.lenVolant, prev: S.prev, filtre: S.filtre })); } catch {}
+};
+function nacitajFiltre(t) {
+  const f = (S.filtre || {})[t] || {};
+  S.skupiny = Array.isArray(f.skupiny) ? [...f.skupiny] : [];
+  S.prev = f.prev === "automat" || f.prev === "manuál" ? f.prev : "";
+  for (const k of ["lenSklo", "lenTazne", "lenSedadla", "lenVolant"]) S[k] = !!f[k];
+}
+// prepnutie záložky: filtre aktuálnej sa odložia, načítajú sa filtre novej
+function nastavTab(t) {
+  if (!t || t === S.tab) return;
+  S.filtre = { ...(S.filtre || {}), [S.tab]: filtreTeraz() };
+  S.tab = t; S.stranka = "";
+  nacitajFiltre(t);
+  ulozVolby();
+}
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
 // modely sa dajú vybrať viaceré naraz (staršie uložené voľby mali len jeden)
 if (!Array.isArray(S.skupiny)) S.skupiny = S.skupina ? [S.skupina] : [];
 if (S.prev !== "automat" && S.prev !== "manuál") S.prev = "";
+if (S.filtre && S.filtre[S.tab]) nacitajFiltre(S.tab);   // staršie uložené voľby (bez S.filtre) patria úvodnej záložke
 S.krit = false;   // kritériá sú po každom otvorení skryté
 delete S.skupina;
 // prevodovka z inzerátu („automat“ / „manuál“, prázdne = neuvedená); filter S.prev
@@ -3046,7 +3067,7 @@ addEventListener("popstate", () => { if (location.hash !== "#kontroly") zavriRep
 addEventListener("keydown", (e) => { if (e.key === "Escape") zavriReport(); });
 if (location.hash === "#kontroly") history.replaceState(null, "", location.pathname + location.search);
 
-const prepniTab = (t) => { if (t !== S.tab) { S.skupiny = []; S.stranka = ""; ulozVolby(); } S.tab = t; vykresli(); scrollTo({ top: 0 }); };
+const prepniTab = (t) => { nastavTab(t); vykresli(); scrollTo({ top: 0 }); };
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-oblpozri]")) prepniTab("oblubene");
   else if (e.target.closest("[data-oblzavri]")) { S.oblZavri = true; vykresli(); }
@@ -3111,8 +3132,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") zavriPanel(); });
 }
 document.querySelector(".tabs").onclick = (e) => {
   const t = e.target.closest(".tab"); if (!t) return;
-  if (t.dataset.tab !== S.tab) { S.skupiny = []; S.stranka = ""; ulozVolby(); }
-  S.tab = t.dataset.tab; vykresli(); scrollTo({ top: 0 });
+  nastavTab(t.dataset.tab); vykresli(); scrollTo({ top: 0 });
 };
 $("panel").onclick = (e) => {
   const c = e.target.closest("[data-vsetko],[data-skupina],[data-stranka],[data-vyb],[data-prev],[data-rozbal]"); if (!c) return;
@@ -3217,12 +3237,12 @@ document.addEventListener("visibilitychange", () => {
 // ======================================================================
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW", e));
 const tabZOdkazu = (u) => { const m = /#(nove|sklad)$/.exec(u || ""); return m && m[1]; };
-if (tabZOdkazu(location.hash)) { S.tab = tabZOdkazu(location.hash); S.skupiny = []; S.stranka = ""; history.replaceState(null, "", location.pathname + location.search); }
+if (tabZOdkazu(location.hash)) { nastavTab(tabZOdkazu(location.hash)); history.replaceState(null, "", location.pathname + location.search); }
 vynulujOdznak();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") vynulujOdznak(); });
 navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (e) => {
   const t = e.data && e.data.typ === "otvor" && tabZOdkazu(e.data.url);
-  if (t) { S.tab = t; S.skupiny = []; S.stranka = ""; vykresli(); scrollTo({ top: 0 }); }
+  if (t) { nastavTab(t); vykresli(); scrollTo({ top: 0 }); }
 });
 try { await nacitajAuta(); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
 vykresli();
