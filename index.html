@@ -1940,6 +1940,9 @@ const dnesOd = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.ge
 const MODELY = ["Octavia", "Superb", "Karoq", "Kodiaq", "Kamiq", "Scala", "Fabia", "Rapid", "Enyaq", "Elroq", "Yeti",
   "T-Roc", "T-Cross", "Tiguan", "Touran", "Taigo", "Tayron", "Passat", "Arteon", "Golf", "Polo", "Touareg", "Sharan",
   "Caddy", "Multivan", "ID.3", "ID.4", "ID.5", "ID.7", "Corolla Cross", "Corolla", "Yaris", "C-HR", "RAV-?4"];
+// Octavia combi vs. liftback: karoséria zo stránky predajcu (a.kar = "kombi" / "ine"), inak z názvu
+const jeCombi = (a) => a.kar === "kombi" || /\b(combi|kombi|comb?)\b/i.test(a.title || "");
+const skupinaAuta = (a) => { const m = model(a.title); return m === "Octavia" && jeCombi(a) ? "Octavia Combi" : m; };
 function model(t) {
   t = t || "";
   const m = MODELY.find((x) => new RegExp("(^|[^A-Za-z])" + x.replace(".", "\\.") + "(?![A-Za-z])", "i").test(t));
@@ -1959,7 +1962,7 @@ function udaje(a) {
   const znacka = /^\s*(VW|Volkswagen)\b/i.test(t) ? "Volkswagen" : /^\s*Toyota/i.test(t) ? "Toyota" : /^\s*(Š|S)koda/i.test(t) ? "Škoda" : "";
   const mod = model(t);
   let kar = "";
-  if (mod === "Octavia" && /\b(combi|kombi|comb?)\b/i.test(t)) kar = "Combi";
+  if (mod === "Octavia" && jeCombi(a)) kar = "Combi";
   else if (mod === "Golf" && /\b(variant|var\.)/i.test(t)) kar = "Variant";
   else if (mod === "Corolla" && /\b(TS|touring|combi)\b/i.test(t)) kar = "TS";
   // výbava – prvá nájdená v poradí, v akom je v názve
@@ -2005,10 +2008,10 @@ function predajca(d) {
 async function nacitajAuta() {
   const r = await fetch("auta.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
   const d = await r.json();
-  S.auta = d.auta.map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) }));
-  S.vyradene = (d.vyradene || []).map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) || 0 }));
+  S.auta = d.auta.map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) }));
+  S.vyradene = (d.vyradene || []).map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.sklad = (d.sklad || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
-  S.predane = (d.predane || []).map((a) => ({ ...a, skupina: model(a.title), prvy_krat: Date.parse(a.prvy_krat) || 0, predane: Date.parse(a.predane) || 0 }));
+  S.predane = (d.predane || []).map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) || 0, predane: Date.parse(a.predane) || 0 }));
   S.aktualizovane = Date.parse(d.aktualizovane);
   S.problemy = d.problemy || [];   // kontrola zdravia (zmena webu predajcu, chyby čítania)
   await nacitajZlacnene();
@@ -2475,7 +2478,7 @@ function filtruj(zoznam, ajFiltre = true) {
 const FAJKA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const VYB_NAZOV = { sklo: "Vyhrievané čelné sklo", sedadla: "Vyhrievané sedadlá", volant: "Vyhrievaný volant", tazne: "Ťažné zariadenie" };
 const MODELY_NAVRCHU = 6;   // ďalšie modely sa v bočnom paneli rozbalia
-const MODELY_PRVE = ["Octavia", "Karoq"];   // najväčší záujem – vždy hore v zozname modelov
+const MODELY_PRVE = ["Octavia", "Octavia Combi", "Karoq"];   // najväčší záujem – vždy hore v zozname modelov
 function chipy() {
   // filter podľa modelu (dá sa vybrať viac naraz) a podľa výbavy
   const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "predane" ? S.predane : S.tab === "nove" ? S.auta.concat(S.sklad).filter(jeNove) : S.auta;
