@@ -1213,6 +1213,37 @@ select.chip {
   }
   .report > .dsObal .dsLista { margin-bottom: 18px; }
 }
+/* ===== NÁHĽAD: nové rozloženie na mobile ===== */
+.filtreBtn, .nahladSek { display: none; }
+@media (max-width: 959px) {
+  /* hlavička: menej vzduchu, meta údaje v jednom bloku */
+  html.nahlad .titul h2 { margin-bottom: 2px; }
+  html.nahlad .titul .info { font-size: var(--fs-vedlajsie); row-gap: 2px; }
+  html.nahlad .hornyPas { gap: 10px; }
+  /* jeden riadok nástrojov: hľadanie + Filtre (zoradenie, zobrazenie, obdobie, model, výbava, prevodovka sú v paneli) */
+  html.nahlad .nastroje { display: flex !important; gap: 8px; align-items: center; }
+  html.nahlad .nastroje > .filtrRiadok, html.nahlad .nastroje > .zoradBox, html.nahlad .nastroje > #zobrazenie, html.nahlad .nastroje > #predRozsah { display: none !important; }
+  html.nahlad .nastroje .hladat-box { flex: 1; min-width: 0; height: 44px; }
+  html.nahlad .filtreBtn { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; flex: none; position: relative; font-weight: 600; }
+  html.nahlad .filtreBtn svg { width: 20px; height: 20px; }
+  html.nahlad .filtreBtn .odz { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: var(--fs-popisok); font-weight: 800; display: inline-grid; place-items: center; }
+  html.nahlad .filtreBtn .odz[hidden] { display: none; }
+  html.nahlad .plavFiltre { display: none !important; }
+  html.nahlad .nahladSek { display: block; }
+  html.nahlad .nahladSek[hidden] { display: none; }
+  html.nahlad .volby { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px; }
+  html.nahlad .volby button { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: var(--fs-ovladanie); font-weight: 600; cursor: pointer; }
+  html.nahlad .volby button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  /* Predané: prepínač Všetko/Jazdené/Skladové menší, bez extra riadku pre obdobie */
+  html.nahlad .predTypy button { height: 32px; }
+  html.nahlad .predTypy { margin-bottom: 2px; }
+  /* B: lišta s hľadaním a filtrami sa pri rolovaní prilepí hore, logo a nadpis odídu */
+  html.v-B .hornyPas { position: sticky; top: var(--hpTop, 0px); z-index: 30; margin: 0 -16px; padding: 8px 16px 10px;
+    background: color-mix(in srgb, var(--bg) 85%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+}
+.nahladPas { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; padding: 6px 14px; border-radius: 999px;
+  background: #b45309; color: #fff; font-size: var(--fs-drobne); font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); pointer-events: none; white-space: nowrap; }
+@media (min-width: 960px) { .nahladPas { bottom: 18px; } }
 /* ---------- predané: obdobie, riadky, mesiace; štatistika predajov ---------- */
 .predObd { flex: none; align-self: center; }
 .predObd[hidden] { display: none; }
@@ -1711,6 +1742,9 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
   </nav>
   <div class="panel" id="panel" aria-label="Filtre">
     <div class="panel-hlava"><b id="panelNadpis">Filtre</b><button type="button" data-vsetko="1">Zrušiť</button><button type="button" id="panelHotovo">Hotovo</button></div>
+    <section class="sekcia nahladSek" id="sekZorad"><h3>Zoradiť</h3><div class="volby" id="zoradVolby"></div></section>
+    <section class="sekcia nahladSek" id="sekObd"><h3>Obdobie</h3><div class="volby" id="obdVolby"></div></section>
+    <section class="sekcia nahladSek" id="sekZobr"><h3>Zobrazenie</h3><div class="volby" id="zobrVolby"></div></section>
     <section class="sekcia" id="sekModel"><h3>Model<span id="modelZrus"></span></h3><div class="riadky modely" id="skupinyChips"></div></section>
     <section class="sekcia" id="sekVyb"><h3 title="Podľa výbavy uvedenej v inzeráte">Výbava</h3><div class="riadky" id="vybChips"></div></section>
     <section class="sekcia" id="sekPrev"><h3 title="Podľa prevodovky uvedenej v inzeráte">Prevodovka</h3><div class="riadky" id="prevChips"></div></section>
@@ -1732,6 +1766,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
     <div class="nastroje" id="filtre">
       <div class="rpRozsah predObd" id="predRozsah" hidden></div>
       <label class="hladat-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="hladat" id="hladat" type="search" placeholder="Hľadať model, predajcu…" autocomplete="off" aria-label="Hľadať"></label>
+      <button type="button" class="chip filtreBtn" id="btnFiltre" aria-label="Filtre a zoradenie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="t">Filtre</span><span class="odz" id="odzFiltre" hidden></span></button>
       <div class="filtrRiadok">
       <button type="button" class="chip filtrBtn" id="btnModel">Model ▾</button>
       <button type="button" class="chip filtrBtn" id="btnVyb">Výbava ▾</button>
@@ -2758,6 +2793,7 @@ function vykresli() {
         : `<div class="prazdne"><div class="velke">🔍</div>Filtru nevyhovuje žiadne auto.</div>`);
   }
   $("infoText").textContent = info;
+  obnovNahlad();
   $("panelZobraz").textContent = `Zobraziť: ${info}`;
   kriteria();
   $("mriezka").classList.toggle("zoznam", S.zobrazenie === "zoznam");
@@ -3200,6 +3236,31 @@ $("panel").onclick = (e) => {
 };
 $("hladat").oninput = (e) => { S.hladat = e.target.value; vykresli(); };
 $("zoradit").value = S.zoradit;
+// ===== NÁHĽAD nového rozloženia (mobil): ?variant=A kompaktné, ?variant=B lepiaca lišta =====
+const VARIANT = "B";
+document.documentElement.classList.add("nahlad", "v-" + VARIANT);
+// B: nadpis odroluje, lišta s hľadaním a filtrami ostane prilepená hore
+if (VARIANT === "B") {
+  const nastavHp = () => { const t = document.querySelector(".hornyPas .titul"); if (t) document.documentElement.style.setProperty("--hpTop", -(t.offsetHeight + 10) + "px"); };
+  addEventListener("resize", nastavHp); new ResizeObserver(nastavHp).observe(document.querySelector(".hornyPas .titul"));
+}
+function obnovNahlad() {
+  const z = $("zoradit");
+  $("zoradVolby").innerHTML = [...z.options].map((o) => `<button type="button" data-zor="${o.value}"${o.value === z.value ? ` class="on"` : ""}>${esc(o.text)}</button>`).join("");
+  $("zobrVolby").innerHTML = [["mriezka", "Mriežka"], ["zoznam", "Zoznam"]].map(([v, t]) => `<button type="button" data-zobr="${v}"${(S.zobrazenie || "mriezka") === v ? ` class="on"` : ""}>${t}</button>`).join("");
+  $("sekObd").hidden = S.tab !== "predane";
+  const R = [1, 7, 30].includes(S.predR) ? S.predR : 30;
+  $("obdVolby").innerHTML = [[1, "Deň"], [7, "Týždeň"], [30, "Mesiac"]].map(([d, t]) => `<button type="button" data-obd="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("");
+  const n = (S.skupiny || []).length + VYBAVA.filter((v) => S[ZAP[v.k]]).length + (S.prev ? 1 : 0);
+  $("odzFiltre").hidden = !n; $("odzFiltre").textContent = n;
+}
+$("btnFiltre").onclick = () => otvorPanel("sekZorad");
+$("panel").addEventListener("click", (e) => {
+  const zo = e.target.closest("[data-zor]"), zb = e.target.closest("[data-zobr]"), ob = e.target.closest("[data-obd]");
+  if (zo) { $("zoradit").value = zo.dataset.zor; $("zoradit").dispatchEvent(new Event("change")); }
+  if (zb && zb.dataset.zobr !== (S.zobrazenie || "mriezka")) $("zobrazenie").click();
+  if (ob) { S.predR = +ob.dataset.obd; vykresli(); }
+});
 $("zoradit").onchange = (e) => { S.zoradit = e.target.value; ulozVolby(); vykresli(); };
 $("mriezka").onclick = (e) => {
   const h = e.target.closest(".hviezda"); if (!h) return;
