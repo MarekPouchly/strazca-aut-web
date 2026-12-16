@@ -1921,7 +1921,8 @@ const filtreTeraz = () => Object.fromEntries(FILTRE_POLIA.map((k) => [k, S[k]]))
 const ulozVolby = () => {
   S.filtre = { ...(S.filtre || {}), [S.tab]: filtreTeraz() };
   // ukladá sa len zoradenie a zobrazenie – filtre a záložka sa po otvorení webu vždy začínajú odznova
-  try { localStorage.setItem("volby", JSON.stringify({ zoradit: S.zoradit, zobrazenie: S.zobrazenie })); } catch {}
+  // zoradenie v Predaných sa neukladá – tam sa vždy začína od najnovšie predaných
+  try { localStorage.setItem("volby", JSON.stringify({ zoradit: S.tab === "predane" ? (S.zoraditMimo || "najnovsie") : S.zoradit, zobrazenie: S.zobrazenie })); } catch {}
 };
 function nacitajFiltre(t) {
   const f = (S.filtre || {})[t] || {};
@@ -1933,6 +1934,10 @@ function nacitajFiltre(t) {
 function nastavTab(t) {
   if (!t || t === S.tab) return;
   S.filtre = { ...(S.filtre || {}), [S.tab]: filtreTeraz() };
+  // Predané sa vždy otvoria zoradené od najnovšie predaných; po odchode sa vráti predchádzajúce zoradenie
+  if (S.tab === "predane") S.zoradit = S.zoraditMimo || "najnovsie";
+  if (t === "predane") { S.zoraditMimo = S.zoradit; S.zoradit = "najnovsie"; }
+  const zs = document.getElementById("zoradit"); if (zs) zs.value = S.zoradit;
   S.tab = t; S.stranka = "";
   nacitajFiltre(t);
   ulozVolby();
