@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ostrovid</title>
 <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
@@ -1310,6 +1310,7 @@ select.chip {
 }
 /* filter na telefóne: kým je panel otvorený, stránka pod ním sa neroluje */
 html.panelOtvoreny, html.panelOtvoreny body { overflow: hidden; overscroll-behavior: none; }
+html { touch-action: manipulation; }   /* bez priblíženia dvojitým ťuknutím */
 #panel { overscroll-behavior: contain; touch-action: pan-y; }
 /* ---------- prihlásenie ---------- */
 dialog {
@@ -1883,6 +1884,11 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 
 <div class="toast" id="toast"></div>
 
+<script>
+// zákaz priblíženia dvoma prstami (Safari na iPhone ignoruje user-scalable=no, preto aj cez JS)
+for (const t of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+</script>
 <script type="module">
 // ======================================================================
 //  NASTAVENIA
