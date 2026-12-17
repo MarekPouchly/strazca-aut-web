@@ -1849,6 +1849,20 @@ html.d-A body::before { content: ""; position: fixed; inset: -10vh -10vw; z-inde
   :where(.d-A) .akcie { padding: 8px 8px 8px 10px; gap: 6px; background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   :where(.d-A) .akcie .ucet { padding-right: 4px; }
 }
+/* ---------- výkon: sklo (rozmazanie) len tam, kde je vidieť – lišta záložiek a lepiaca lišta; karty mimo obrazovky sa nekreslia ---------- */
+.karta { content-visibility: auto; contain-intrinsic-size: auto 340px; }
+.zoznam .karta { contain-intrinsic-size: auto 160px; }
+html.d-A body::before { will-change: transform; transform: translateZ(0); inset: 0; }
+:where(.d-A) .stitok { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10,14,30,.66); }
+:where(.d-A) .stitok.novy { background: var(--gradA); }
+:where(.d-A) .hviezda { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,255,255,.9); }
+:where(.d-A) .hladat-box, :where(.d-A) .nastroje .chip, :where(.d-A) .zoradBox, :where(.d-A) .tema, :where(.d-A) .rpSpat { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:where(.d-A) .report, :where(.d-A) dialog, :where(.d-A) .panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+@media (min-width: 960px) {
+  :where(.d-A) .bok, :where(.d-A) .akcie { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :where(.d-A) .bok { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+  :where(.d-A) .akcie { background: var(--bg); }
+}
 </style>
 </head>
 <body>
