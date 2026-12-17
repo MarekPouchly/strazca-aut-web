@@ -2079,7 +2079,7 @@ function nastavTab(t) {
   S.filtre = { ...(S.filtre || {}), [S.tab]: filtreTeraz() };
   // Predané sa vždy otvoria zoradené od najnovšie predaných; po odchode sa vráti predchádzajúce zoradenie
   if (S.tab === "predane") S.zoradit = S.zoraditMimo || "najnovsie";
-  if (t === "predane") { S.zoraditMimo = S.zoradit; S.zoradit = "najnovsie"; }
+  if (t === "predane") { S.zoraditMimo = S.zoradit; S.zoradit = "najnovsie"; S.predR = 0; }   // Predané sa vždy otvoria na „Dnes“
   const zs = document.getElementById("zoradit"); if (zs) zs.value = S.zoradit;
   S.tab = t; S.stranka = "";
   nacitajFiltre(t);
@@ -2879,24 +2879,28 @@ function vykresli() {
     // prepínač Všetko / Jazdené / Skladové je zatiaľ skrytý (ukazujú sa všetky predané)
     const typH = "";
     if (S.zoradit === "najnovsie") zoznam.sort((x, y) => y.predane - x.predane);
-    const R = [1, 7, 30].includes(S.predR) ? S.predR : 30, DEN = 864e5, teraz = Date.now();
-    const vR = zoznam.filter((a) => teraz - a.predane <= R * DEN), starsie = zoznam.filter((a) => teraz - a.predane > R * DEN);
+    // obdobie: 0 = Dnes (od polnoci), 7 = týždeň, 30 = mesiac
+    const R = [0, 7, 30].includes(S.predR) ? S.predR : 0, DEN = 864e5, teraz = Date.now();
+    const vObd = (a) => R === 0 ? a.predane >= dnesOd() : teraz - a.predane <= R * DEN;
+    const vR = zoznam.filter(vObd), starsie = zoznam.filter((a) => !vObd(a));
     const velke = vR.filter((a) => teraz - a.predane <= 7 * DEN), riadky = vR.filter((a) => teraz - a.predane > 7 * DEN);
     info = `${zoznam.length} ${zoznam.length === 1 ? "auto zmizlo" : zoznam.length >= 2 && zoznam.length <= 4 ? "autá zmizli" : "áut zmizlo"} z ponuky`;
     const sek = (t, n, pozn = "") => `<div class="sekNadpis"><span>${t}</span><span class="pocet">${n}</span>${pozn ? `<span class="sekPozn">${pozn}</span>` : ""}</div>`;
-    const priemer = (zz) => zz.length ? Math.round(zz.reduce((x, a) => x + Math.max(0, (a.predane - a.prvy_krat) / DEN), 0) / zz.length) : 0;
-    $("predRozsah").innerHTML = [[1, "Deň"], [7, "Týždeň"], [30, "Mesiac"]].map(([d, t]) => `<button type="button" data-pr="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("");
+    // priemerná doba v ponuke – len autá, pri ktorých vieme, kedy sa objavili (skladovým to chýba)
+    const dniTxt = (n) => `${n} ${n === 1 ? "deň" : n >= 2 && n <= 4 ? "dni" : "dní"}`;
+    const priemer = (zz) => { const s = zz.filter((a) => a.prvy_krat > 0 && a.predane >= a.prvy_krat); return s.length ? Math.round(s.reduce((x, a) => x + (a.predane - a.prvy_krat) / DEN, 0) / s.length) : null; };
+    $("predRozsah").innerHTML = [[0, "Dnes"], [7, "Týždeň"], [30, "Mesiac"]].map(([d, t]) => `<button type="button" data-pr="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("");
     const mesiace = new Map();
     starsie.forEach((a) => { const d = new Date(a.predane), k = d.getFullYear() * 12 + d.getMonth(); if (!mesiace.has(k)) mesiace.set(k, []); mesiace.get(k).push(a); });
     const mesH = [...mesiace.entries()].sort((x, y) => y[0] - x[0]).map(([k, zz]) => {
       const nazov = new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString("sk-SK", { month: "long", year: "numeric" });
-      return `<details class="prMes"><summary><b>${esc(nazov[0].toUpperCase() + nazov.slice(1))}</b><span>${zz.length} ${zz.length === 1 ? "auto" : zz.length <= 4 ? "autá" : "áut"} · priemerne ${priemer(zz)} dní${zz.every((a) => a.stary) ? " · len údaje" : ""}</span><span class="sip">⌄</span></summary><div class="prRiadky">${zz.map(predRiadok).join("")}</div></details>`;
+      return `<details class="prMes"><summary><b>${esc(nazov[0].toUpperCase() + nazov.slice(1))}</b><span>${zz.length} ${zz.length === 1 ? "auto" : zz.length <= 4 ? "autá" : "áut"} ${priemer(zz) != null ? ` · priemerne ${dniTxt(priemer(zz))}` : ""}${zz.every((a) => a.stary) ? " · len údaje" : ""}</span><span class="sip">⌄</span></summary><div class="prRiadky">${zz.map(predRiadok).join("")}</div></details>`;
     }).join("");
     html = typH + (zoznam.length ? ""
-      + (velke.length ? sek(R === 1 ? "Posledný deň" : "Posledný týždeň", velke.length) + velke.map((a) => karta(a, S.obl[kluc(a.k)])).join("") : "")
-      + (riadky.length ? sek("Skôr", riadky.length, `priemerne ${priemer(riadky)} dní v ponuke`) + `<div class="prRiadky">${riadky.map(predRiadok).join("")}</div>` : "")
-      + (!velke.length && !riadky.length ? `<div class="prazdne" style="padding:30px 20px">Za toto obdobie sa nič nepredalo.</div>` : "")
-      + (mesH ? sek(`Staršie ako ${R === 1 ? "deň" : R === 30 ? "mesiac" : "týždeň"}`, starsie.length) + mesH : "")
+      + (velke.length ? sek(R === 0 ? "Dnes" : "Posledný týždeň", velke.length) + velke.map((a) => karta(a, S.obl[kluc(a.k)])).join("") : "")
+      + (riadky.length ? sek("Skôr", riadky.length, priemer(riadky) != null ? `priemerne ${dniTxt(priemer(riadky))} v ponuke` : "") + `<div class="prRiadky">${riadky.map(predRiadok).join("")}</div>` : "")
+      + (!velke.length && !riadky.length ? `<div class="prazdne" style="padding:30px 20px">${R === 0 ? "Dnes sa zatiaľ nič nepredalo." : "Za toto obdobie sa nič nepredalo."}</div>` : "")
+      + (mesH ? sek(R === 0 ? "Staršie" : `Staršie ako ${R === 30 ? "mesiac" : "týždeň"}`, starsie.length) + mesH : "")
       : `<div class="prazdne"><div class="velke">🏁</div>${predZdroj().length ? "Filtru nevyhovuje žiadne predané auto." : "Zatiaľ nič. Keď auto z vášho výberu zmizne z ponuky predajcu, objaví sa tu."}</div>`);
   } else if (S.tab === "vyradene") {
     const zoznam = filtruj(S.vyradene);
@@ -3409,8 +3413,8 @@ function obnovNahlad() {
   $("zoradVolby").innerHTML = [...z.options].map((o) => `<button type="button" data-zor="${o.value}"${o.value === z.value ? ` class="on"` : ""}>${esc(o.text)}</button>`).join("");
   $("zobrVolby").innerHTML = [["mriezka", "Mriežka"], ["zoznam", "Zoznam"]].map(([v, t]) => `<button type="button" data-zobr="${v}"${(S.zobrazenie || "mriezka") === v ? ` class="on"` : ""}>${t}</button>`).join("");
   $("sekObd").hidden = S.tab !== "predane";
-  const R = [1, 7, 30].includes(S.predR) ? S.predR : 30;
-  $("obdVolby").innerHTML = [[1, "Deň"], [7, "Týždeň"], [30, "Mesiac"]].map(([d, t]) => `<button type="button" data-obd="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("");
+  const R = [0, 7, 30].includes(S.predR) ? S.predR : 0;
+  $("obdVolby").innerHTML = [[0, "Dnes"], [7, "Týždeň"], [30, "Mesiac"]].map(([d, t]) => `<button type="button" data-obd="${d}"${d === R ? ` class="on"` : ""}>${t}</button>`).join("");
   const n = (S.skupiny || []).length + VYBAVA.filter((v) => S[ZAP[v.k]]).length + (S.prev ? 1 : 0);
   $("odzFiltre").hidden = !n; $("odzFiltre").textContent = n;
 }
