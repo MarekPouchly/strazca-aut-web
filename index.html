@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ostrovid</title>
-<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef1f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#070a14" media="(prefers-color-scheme: dark)">
 <script>
 // vzhľad: "auto" (podľa telefónu), "svetly" alebo "tmavy" – nastaviť ešte pred vykreslením, aby stránka nebliklo
 (function () {
+  document.documentElement.classList.add("d-A");   // dizajn A – sklo a hĺbka
   var t = "auto"; try { t = localStorage.getItem("tema") || "auto"; } catch (e) {}
   document.documentElement.dataset.tema = t;
   // spustené z plochy telefónu ako appka → úvodná obrazovka s logom
@@ -1727,6 +1728,111 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 @media (max-width: 359px) {
   .dsParam b { font-size: var(--fs-vedlajsie); }
 }
+/* ---------- A · SKLO A HĹBKA ---------- */
+:root.d-A {
+  --bg: #eef1f8; --card: rgba(255,255,255,.72); --text: #0d1220; --muted: #5d6680; --line: rgba(20,30,60,.09);
+  --accent: #3b5bfd; --accent-soft: rgba(59,91,253,.12); --chip: rgba(255,255,255,.6); --bok: rgba(255,255,255,.74);
+  --good: #0f9a55; --good-soft: rgba(15,154,85,.13); --danger: #f0304a; --na-akcente: #fff;
+  --radius: 24px; --sklo-hrana: rgba(255,255,255,.85); --sklo-tien: 0 18px 40px -18px rgba(28,40,96,.35), 0 2px 6px rgba(28,40,96,.06);
+  --gradA: linear-gradient(120deg, #3b5bfd, #8b5cf6 55%, #ec4899);
+}
+:root.d-A[data-tema="tmavy"] {
+  --bg: #070a14; --card: rgba(255,255,255,.065); --text: #f1f4ff; --muted: #97a0bd; --line: rgba(255,255,255,.09);
+  --accent: #7c93ff; --accent-soft: rgba(124,147,255,.16); --chip: rgba(255,255,255,.07); --bok: rgba(16,20,36,.78);
+  --good: #3ddc84; --good-soft: rgba(61,220,132,.14); --danger: #ff4d64; --na-akcente: #0b1020;
+  --sklo-hrana: rgba(255,255,255,.12); --sklo-tien: 0 24px 50px -20px rgba(0,0,0,.7);
+}
+@media (prefers-color-scheme: dark) { :root.d-A[data-tema="auto"] {
+  --bg: #070a14; --card: rgba(255,255,255,.065); --text: #f1f4ff; --muted: #97a0bd; --line: rgba(255,255,255,.09);
+  --accent: #7c93ff; --accent-soft: rgba(124,147,255,.16); --chip: rgba(255,255,255,.07); --bok: rgba(16,20,36,.78);
+  --good: #3ddc84; --good-soft: rgba(61,220,132,.14); --danger: #ff4d64; --na-akcente: #0b1020;
+  --sklo-hrana: rgba(255,255,255,.12); --sklo-tien: 0 24px 50px -20px rgba(0,0,0,.7);
+} }
+html.d-A body { background: transparent; }
+html.d-A body::before { content: ""; position: fixed; inset: -10vh -10vw; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 35% at 12% 8%, rgba(99,132,255,.45), transparent 70%),
+              radial-gradient(38% 30% at 95% 22%, rgba(236,72,153,.28), transparent 70%),
+              radial-gradient(45% 35% at 70% 95%, rgba(139,92,246,.32), transparent 70%),
+              radial-gradient(35% 30% at 0% 75%, rgba(34,211,238,.25), transparent 70%), var(--bg); }
+:where(.d-A) .titul h2, :where(.d-A) .rpHlava h2 { font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: -.035em;
+  background: var(--gradA); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 2px; }
+:where(.d-A) .karta { border: 1px solid var(--sklo-hrana); box-shadow: var(--sklo-tien); padding: 6px; }
+:where(.d-A) .foto { border-radius: 19px; overflow: hidden; }
+:where(.d-A) .telo { padding: 10px 10px 8px; }
+:where(.d-A) .zoznam .telo { padding: 6px 6px 4px 12px; }
+:where(.d-A) .cena b { letter-spacing: -.03em; }
+:where(.d-A) .stitok { background: rgba(10,14,30,.42); border: 1px solid rgba(255,255,255,.28); -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%); }
+:where(.d-A) .stitok.novy { background: var(--gradA); border-color: transparent; }
+:where(.d-A) .hviezda { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.7); }
+:where(.d-A) .hladat-box, :where(.d-A) .nastroje .chip, :where(.d-A) .zoradBox, :where(.d-A) .tema {
+  background: var(--card); border: 1px solid var(--sklo-hrana); box-shadow: 0 6px 20px -10px rgba(28,40,96,.3);
+  -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+:where(.d-A) .krKarta, :where(.d-A) .rpKpi > div, :where(.d-A) .rpBox, :where(.d-A) .rpK, :where(.d-A) .dsParam div, :where(.d-A) .dsBox, :where(.d-A) .prRiadky, :where(.d-A) .prMes, :where(.d-A) .oblBaner {
+  border-color: var(--sklo-hrana); box-shadow: var(--sklo-tien); border-radius: 20px; }
+:where(.d-A) .sekNadpis .pocet { background: var(--gradA); color: #fff; }
+:where(.d-A) .btn, :where(.d-A) .volby button.on, :where(.d-A) .predTypy button.on, :where(.d-A) .filtreBtn .odz { background: var(--gradA); border-color: transparent; color: #fff; }
+:where(.d-A) .riadok.aktivny .box { background: var(--accent); }
+:where(.d-A) .report, :where(.d-A) dialog { background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
+@media (max-width: 959px) {
+  :where(.d-A) .tabs { left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 6px; border-radius: 30px;
+    background: color-mix(in srgb, var(--bok) 100%, transparent); border: 1px solid var(--sklo-hrana);
+    -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%);
+    box-shadow: 0 16px 40px -12px rgba(16,24,64,.4), inset 0 1px 0 rgba(255,255,255,.35); }
+  :where(.d-A) .tab { border-radius: 24px; padding: 6px 2px 5px; transition: background .25s; }
+  :where(.d-A) .tab.aktivny { background: var(--accent-soft); }
+  :where(.d-A) .tab .pocet { top: 1px; }
+  :where(.d-A) .tab .tabBodka { box-shadow: none; }
+  :where(.d-A) .obsah { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  :where(.d-A) .hornyPas { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  :where(.d-A) .nastroje { padding: 6px; margin: 0 -6px; border-radius: 24px; background: var(--bok); border: 1px solid var(--sklo-hrana);
+    -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%); box-shadow: 0 14px 34px -16px rgba(16,24,64,.4); }
+  :where(.d-A) .hornyPas .hladat-box, :where(.d-A) .hornyPas .nastroje .chip { border-radius: 18px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :where(.d-A) .hornyPas .hladat-box { background: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; }
+  :where(.d-A) .hornyPas .nastroje .chip { background: transparent; border-color: transparent; }
+  :where(.d-A) .panel { background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border-radius: 30px 30px 0 0; border-top: 1px solid var(--sklo-hrana); }
+  :where(.d-A) .volby button { background: var(--card); }
+}
+@media (min-width: 960px) {
+  :where(.d-A) .bok { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border-radius: 28px; border: 1px solid var(--sklo-hrana);
+    -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: var(--sklo-tien); }
+  :where(.d-A) .tab.aktivny { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+  :where(.d-A) .tab, :where(.d-A) .bok .riadok { border-radius: 14px; }
+  :where(.d-A) .akcie { box-shadow: none; background: var(--card); border-color: var(--sklo-hrana); border-radius: 18px; }
+  :where(.d-A) .karta { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, border-color .15s; }
+  :where(.d-A) .karta:hover { transform: translateY(-3px); box-shadow: 0 28px 50px -22px rgba(28,40,96,.45); }
+}
+
+
+/* ---------- A · doladenie ---------- */
+:where(.d-A) .toast { background: color-mix(in srgb, var(--text) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 12px 30px -10px rgba(16,24,64,.45); }
+:where(.d-A) dialog { border-radius: 28px; border: 1px solid var(--sklo-hrana); }
+:where(.d-A) .dlg input, :where(.d-A) .poznamka { border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+:where(.d-A) .rpSpat { background: var(--card); border: 1px solid var(--sklo-hrana); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 6px 18px -10px rgba(16,24,64,.4); }
+:where(.d-A) .rpRozsah, :where(.d-A) .dsZalozky { background: var(--chip); border: 1px solid var(--sklo-hrana); }
+:where(.d-A) .rpRozsah button.on, :where(.d-A) .dsZalozky button.on { background: var(--card); box-shadow: 0 6px 16px -8px rgba(16,24,64,.35); color: var(--text); }
+:where(.d-A) .zdrBox { border-radius: 20px; }
+:where(.d-A) .dsStav { border-radius: 20px; }
+:where(.d-A) .dsFoto { border-radius: 26px; }
+:where(.d-A) .dsCena b { letter-spacing: -.03em; }
+:where(.d-A) .predane { border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+:where(.d-A) .zoznam .foto { border-radius: 18px; }
+:where(.d-A) .riadok { border-radius: 12px; }
+@media (max-width: 860px) {
+  :where(.d-A) .dsFoto { margin: calc(8px + env(safe-area-inset-top)) 8px 0; border-radius: 28px; overflow: hidden; }
+  :where(.d-A) .dsLista { padding: calc(20px + env(safe-area-inset-top)) 20px 0; }
+  :where(.d-A) .dsLista .rpSpat, :where(.d-A) .dsArch { background: rgba(10,14,30,.35); border: 1px solid rgba(255,255,255,.3); color: #fff;
+    -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); }
+}
+/* oprava: na najužších telefónoch (< 360 px) lepiaca lišta presahovala o 4 px do boku */
+@media (max-width: 359px) { html.v-B .hornyPas { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; } }
+/* ---------- moderné dlaždice výbavy: farebný prechod, jemný lesk ---------- */
+:where(.d-A) .v-sklo { background: linear-gradient(150deg, #5b9bff, #1a5fe0); }
+:where(.d-A) .v-sedadla { background: linear-gradient(150deg, #ffa24a, #ea5a0c); }
+:where(.d-A) .v-volant { background: linear-gradient(150deg, #f45d95, #b5174f); }
+:where(.d-A) .v-tazne { background: linear-gradient(150deg, #ffd84d, #f0a500); }
+:where(.d-A) .vyb-stitky > span { border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.12), 0 3px 10px -2px rgba(0,0,0,.35); }
+:where(.d-A) .zoznam .vyb-stitky > span { border-radius: 7px; }
+:where(.d-A) .riadok .vik, :where(.d-A) .dsPol .vik { box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
 </style>
 </head>
 <body>
@@ -1883,6 +1989,7 @@ details[open] .rozbalSipka { transform: rotate(90deg); }
 </dialog>
 
 <div class="toast" id="toast"></div>
+
 
 <script>
 // zákaz priblíženia dvoma prstami (Safari na iPhone ignoruje user-scalable=no, preto aj cez JS)
@@ -2493,10 +2600,10 @@ window.nahradnaFotka = (img) => {
 
 // výbava podľa inzerátu: ukazuje sa len to, čo predajca uvádza („ano“); keď neuvádza, nič
 // ikona ťažnej gule – preberá farbu textu (emoji háčika by na žltom štítku zaniklo)
-const IKONA_TAZNE = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="4.5" r="2.9" fill="currentColor"/><path d="M5.5 7.4v3.1a2 2 0 0 0 2 2h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
-const IKONA_SKLO = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 11.6 3.6 4.2c.1-.5.5-.8 1-.8h6.8c.5 0 .9.3 1 .8l1.4 7.4c.1.5-.3 1-.8 1H3c-.5 0-.9-.5-.8-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 5.6c-.7.8.7 1.6 0 2.4s.7 1.6 0 2.4M8.4 5.6c-.7.8.7 1.6 0 2.4s.7 1.6 0 2.4M10.8 5.6c-.7.8.7 1.6 0 2.4s.7 1.6 0 2.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`;
-const IKONA_SEDADLO = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 1.8c.9-.4 1.9.1 2.1 1l1.5 6.1h3.7c.9 0 1.6.7 1.6 1.6v.3H6.6c-.8 0-1.4-.5-1.6-1.2L3.3 3.6c-.2-.8.2-1.5.9-1.8Z" fill="currentColor"/><path d="M5.2 13.2h7.4M7 11.8v2.4M11.4 11.8v2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
-const IKONA_VOLANT = `<svg class="ik" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8.6" r="1.7" fill="currentColor"/><path d="M2.6 7.4 6.4 8.2M13.4 7.4 9.6 8.2M8 10.2V13.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const IKONA_TAZNE = `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="6.2" r="3.4" fill="currentColor" stroke="currentColor" stroke-width="2"/><path d="M8 9.6v4.6a3 3 0 0 0 3 3h6.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path d="M18.5 13.5v7.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/></svg>`;
+const IKONA_SKLO = `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.4 6.6A2 2 0 0 1 7.3 5h9.4a2 2 0 0 1 1.9 1.6l2 10.6a1.5 1.5 0 0 1-1.5 1.8H4.9a1.5 1.5 0 0 1-1.5-1.8Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M9 9.2c-.9 1 .9 2 0 3s.9 2 0 3M12 9.2c-.9 1 .9 2 0 3s.9 2 0 3M15 9.2c-.9 1 .9 2 0 3s.9 2 0 3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg>`;
+const IKONA_SEDADLO = `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 4.6a1.9 1.9 0 0 1 3.6-.6l2.6 9h5.3a2.3 2.3 0 0 1 2.3 2.3v1.2H10.3a2.2 2.2 0 0 1-2.1-1.6Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M9.5 20.5h9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M14 3.5c-.8.9.8 1.8 0 2.7s.8 1.8 0 2.7M17.5 3.5c-.8.9.8 1.8 0 2.7s.8 1.8 0 2.7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg>`;
+const IKONA_VOLANT = `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15.2" r="6.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="12" cy="15.2" r="1.9" fill="currentColor"/><path d="M5.4 14.3h4.8M13.8 14.3h4.8M12 17.1v4.9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M8.6 1.8c-.8.9.8 1.8 0 2.7M12 1.8c-.8.9.8 1.8 0 2.7M15.4 1.8c-.8.9.8 1.8 0 2.7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg>`;
 const VYBAVA = [
   { k: "sklo", trieda: "v-sklo", text: IKONA_SKLO, chip: IKONA_SKLO + " sklo", tip: "vyhrievané čelné sklo" },
   { k: "sedadla", trieda: "v-sedadla", text: IKONA_SEDADLO, chip: IKONA_SEDADLO + " sedadlá", tip: "vyhrievané sedadlá" },
