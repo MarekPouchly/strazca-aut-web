@@ -1841,6 +1841,14 @@ html.d-A body::before { content: ""; position: fixed; inset: -10vh -10vw; z-inde
 }
 .sekcia.zvyrazni { animation: zvyrazni 1.2s ease; border-radius: 14px; }
 @keyframes zvyrazni { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 25% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); } }
+/* účet v ľavom paneli: kruh s písmenom sa nesmie stlačiť do oválu, text sa nesmie prekrývať so šípkou */
+.ucet .avatar, .ucet .ucetSipka { flex: none; }
+.ucet .ucetText > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 960px) {
+  html.d-A .app { grid-template-columns: 288px minmax(0, 1fr); }
+  :where(.d-A) .akcie { padding: 8px 8px 8px 10px; gap: 6px; background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  :where(.d-A) .akcie .ucet { padding-right: 4px; }
+}
 </style>
 </head>
 <body>
