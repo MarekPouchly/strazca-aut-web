@@ -2106,7 +2106,7 @@ const S = {
   skupiny: [], stranka: "", obl: {}, user: null, fb: null,
 };
 // filtre (model, výbava, prevodovka) má každá záložka vlastné – S.filtre[záložka]
-const FILTRE_POLIA = ["skupiny", "lenSklo", "lenTazne", "lenSedadla", "lenVolant", "prev"];
+const FILTRE_POLIA = ["skupiny", "lenSklo", "lenTazne", "lenSedadla", "lenVolant", "prev", "hladat"];   // každá záložka má vlastné (aj vyhľadávanie)
 const filtreTeraz = () => Object.fromEntries(FILTRE_POLIA.map((k) => [k, S[k]]));
 const ulozVolby = () => {
   S.filtre = { ...(S.filtre || {}), [S.tab]: filtreTeraz() };
@@ -2119,6 +2119,8 @@ function nacitajFiltre(t) {
   S.skupiny = Array.isArray(f.skupiny) ? [...f.skupiny] : [];
   S.prev = f.prev === "automat" || f.prev === "manuál" ? f.prev : "";
   for (const k of ["lenSklo", "lenTazne", "lenSedadla", "lenVolant"]) S[k] = !!f[k];
+  S.hladat = typeof f.hladat === "string" ? f.hladat : "";
+  const h = document.getElementById("hladat"); if (h) h.value = S.hladat;
 }
 // prepnutie záložky: filtre aktuálnej sa odložia, načítajú sa filtre novej
 function nastavTab(t) {
