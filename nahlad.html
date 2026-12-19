@@ -1955,6 +1955,25 @@ html.uvodSvetly .uvod.vC.f2 { box-shadow: 0 30px 60px rgba(28,40,96,.2); }
 .porDrah { color: #d9822b; font-weight: 700; }
 .porPred { font-size: 12px; color: var(--muted); }
 .porTab s { color: var(--muted); font-size: 12px; }
+.porVyberNad { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 4px 8px; }
+.porVyber { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; margin-bottom: 14px; }
+@media (max-width: 959px) { .porVyber { grid-template-columns: 1fr 1fr; } .porCip { padding: 8px 8px 8px 12px; } .porCip .f { display: none; } }
+.porCip { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 16px; cursor: pointer; text-align: left;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font: inherit; opacity: .75; transition: border-color .15s, opacity .15s, background .15s; }
+.porCip.vyb { opacity: 1; color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
+.porCip .f { flex: none; width: 40px; height: 32px; border-radius: 10px; background: var(--chip) center / cover no-repeat; }
+.porCip.mimo .f { filter: grayscale(1); }
+.porCip .t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.porCip b, .porCip small { display: block; }
+.porCip b { font-size: 12.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.porCip b i { font-style: normal; font-weight: 500; color: var(--muted); }
+.porCip small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.porCip .z { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 13px; font-weight: 800;
+  background: var(--chip); color: var(--muted); }
+.porCip.vyb .z { background: var(--accent); color: #fff; }
+.porTab thead th { position: relative; }
+.porOdober { position: absolute; top: 14px; right: 16px; width: 26px; height: 26px; border-radius: 50%; border: 0; cursor: pointer; font: 700 16px/1 inherit;
+  background: rgba(0,0,0,.55); color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 @media (max-width: 959px) { .nahladPas { bottom: calc(98px + env(safe-area-inset-bottom)) !important; } }
 </style>
 </head>
@@ -3020,8 +3039,7 @@ function vykresli() {
         .sort((x, y) => (!!x.o.zmizlo - !!y.o.zmizlo) ||
           (S.zoradit === "najnovsie" ? (y.o.cas || 0) - (x.o.cas || 0) : poradie.get(x.a) - poradie.get(y.a)));
       info = `${zobraz.length} obľúbených`;
-      const naPor = zobraz.filter(({ o }) => !o.zmizlo);
-      html = (naPor.length >= 2 ? `<button type="button" class="porBtn" data-porovnaj><span>Porovnať ${naPor.length} obľúbené vedľa seba</span><span aria-hidden="true">›</span></button>` : "") +
+      html = (obl.length >= 2 ? `<button type="button" class="porBtn" data-porovnaj><span>Porovnať obľúbené autá vedľa seba</span><span aria-hidden="true">›</span></button>` : "") +
         zobraz.map(({ a, o }) => karta(a, o)).join("") ||
         `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.${S.moze ? "<br>Ťuknite na hviezdičku pri aute." : ""}</div>`;
     }
@@ -3250,10 +3268,32 @@ function zavriPorovnanie(zHistorie = false) {
   setTimeout(() => { st.hidden = true; }, 200);
   if (!zHistorie && location.hash === "#porovnanie") history.back();
 }
+// výber áut do porovnania – pamätá sa v prehliadači; nové obľúbené v ponuke sú vybrané automaticky
+const POR_VYBER = "ostrovid-porovnanie";
+function nacitajPorVyber() { try { return JSON.parse(localStorage.getItem(POR_VYBER)) || null; } catch { return null; } }
+function ulozPorVyber(v) { try { localStorage.setItem(POR_VYBER, JSON.stringify(v)); } catch {} }
 function vykresliPorovnanie() {
-  const porAuta = [...(S.oblAuta || new Map()).values()].filter((a) => !a.predane && !(S.obl[kluc(a.k)] || {}).zmizlo);
-  $("porPod").textContent = `${porAuta.length} ${porAuta.length <= 4 ? "obľúbené autá" : "obľúbených áut"} v ponuke`;
-  if (porAuta.length < 2) { $("porObsah").innerHTML = `<div class="prazdne">Na porovnanie treba aspoň 2 obľúbené porAuta v ponuke.</div>`; return; }
+  const vsetky = [...(S.oblAuta || new Map()).values()];
+  const mimo = (a) => !!(a.predane || (S.obl[kluc(a.k)] || {}).zmizlo);
+  vsetky.sort((x, y) => mimo(x) - mimo(y));
+  // uložený výber: {vyb:[kľúče], zrus:[kľúče]} – čo nie je ani v jednom, je vybrané, ak je v ponuke
+  const ul = nacitajPorVyber() || { vyb: [], zrus: [] };
+  const jeVyb = (a) => ul.vyb.includes(a.k) || (!ul.zrus.includes(a.k) && !mimo(a));
+  const porAuta = vsetky.filter(jeVyb);
+  $("porPod").textContent = `Vybrané ${porAuta.length} z ${vsetky.length} obľúbených`;
+  const cipy = `<div class="porVyberNad">Ťukni na auto – pridáš ho alebo odoberieš</div><div class="porVyber" role="group" aria-label="Autá v porovnaní">${vsetky.map((a) => { const u = udaje(a), v = jeVyb(a);
+    return `<button type="button" class="porCip${v ? " vyb" : ""}${mimo(a) ? " mimo" : ""}" data-porprepni="${esc(a.k)}" aria-pressed="${v}">
+      <span class="f"${a.img ? ` style="background-image:url('${esc(zmensena(a.img, 200))}')"` : ""}></span>
+      <span class="t"><b>${esc(u.nadpis.replace(/^(Škoda|Volkswagen|Toyota) /, ""))}${u.vyb ? ` <i>${esc(u.vyb)}</i>` : ""}</b><small>${eur(a.price)}${mimo(a) ? (a.predane ? " · predané" : " · stiahnuté") : ""}</small></span>
+      <span class="z" aria-hidden="true">${v ? "✓" : "+"}</span></button>`; }).join("")}</div>`;
+  const naviaz = () => $("porObsah").querySelectorAll("[data-porprepni]").forEach((x) => { x.onclick = () => {
+    const k = x.dataset.porprepni, a = vsetky.find((b) => b.k === k), v = jeVyb(a);
+    ul.vyb = ul.vyb.filter((y) => y !== k); ul.zrus = ul.zrus.filter((y) => y !== k);
+    if (v) ul.zrus.push(k); else ul.vyb.push(k);
+    // upratanie kľúčov áut, ktoré už nie sú v obľúbených
+    const ok = new Set(vsetky.map((b) => b.k)); ul.vyb = ul.vyb.filter((y) => ok.has(y)); ul.zrus = ul.zrus.filter((y) => ok.has(y));
+    ulozPorVyber(ul); vykresliPorovnanie(); }; });
+  if (porAuta.length < 2) { $("porObsah").innerHTML = cipy + `<div class="prazdne">Vyber aspoň 2 autá, ktoré chceš porovnať.</div>`; naviaz(); return; }
   // najlepšia hodnota v riadku sa zvýrazní (najnižšia cena, najmenej km, najnovší ročník…)
   const naj = (f, min = true) => { const v = porAuta.map(f).filter((x) => x != null && x !== ""); return v.length > 1 && new Set(v).size > 1 ? (min ? Math.min(...v) : Math.max(...v)) : null; };
   const nCena = naj((a) => a.price), nKm = naj((a) => a.km), nRok = naj((a) => a.year, false), nPor = naj((a) => a.cenaPor ? a.cenaPor.roz : null);
@@ -3274,11 +3314,12 @@ function vykresliPorovnanie() {
     ["Predajca", (a) => bunka(`<span class="porPred">${esc(predajca(a.dealer) || (ZDROJE[a.site] || {}).nazov || a.site)}</span>`)],
   ];
   const hlava = porAuta.map((a) => { const u = udaje(a);
-    return `<th><a href="#auto" data-podobne="${esc(a.k)}" class="porAuto"><span class="f"${a.img ? ` style="background-image:url('${esc(zmensena(a.img, 400))}')"` : ""}></span><b>${esc(u.nadpis)}</b>${u.vyb ? `<span>${esc(u.vyb)}</span>` : ""}</a></th>`; }).join("");
-  $("porObsah").innerHTML = `<div class="porTabObal"><table class="porTab"><thead><tr><th class="porPrvy"></th>${hlava}</tr></thead><tbody>
+    return `<th><a href="#auto" data-podobne="${esc(a.k)}" class="porAuto"><span class="f"${a.img ? ` style="background-image:url('${esc(zmensena(a.img, 400))}')"` : ""}></span><b>${esc(u.nadpis)}</b>${u.vyb ? `<span>${esc(u.vyb)}</span>` : ""}</a><button type="button" class="porOdober" data-porprepni="${esc(a.k)}" aria-label="Odobrať z porovnania">×</button></th>`; }).join("");
+  $("porObsah").innerHTML = cipy + `<div class="porTabObal"><table class="porTab"><thead><tr><th class="porPrvy"></th>${hlava}</tr></thead><tbody>
     ${riadky.map(([n, f]) => `<tr><th class="porPrvy">${n}</th>${porAuta.map(f).join("")}</tr>`).join("")}</tbody></table></div>
     <div class="dsPozn" style="margin-top:10px">Zvýraznená je najlepšia hodnota v riadku. ✓ = predajca uvádza, – = nemá, ? = neuvádza. Ťuknutím na auto otvoríš jeho detail.</div>`;
   $("porObsah").querySelectorAll("[data-podobne]").forEach((x) => { x.onclick = (e) => { e.preventDefault(); otvorDetail(x.dataset.podobne); }; });
+  naviaz();
 }
 $("porSpat").onclick = () => zavriPorovnanie();
 $("porStr").addEventListener("click", (e) => { if (e.target === $("porStr")) zavriPorovnanie(); });
