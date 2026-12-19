@@ -3252,7 +3252,7 @@ function zavriPorovnanie(zHistorie = false) {
 }
 function vykresliPorovnanie() {
   const porAuta = [...(S.oblAuta || new Map()).values()].filter((a) => !a.predane && !(S.obl[kluc(a.k)] || {}).zmizlo);
-  $("porPod").textContent = `${porAuta.length} obľúbených áut v ponuke`;
+  $("porPod").textContent = `${porAuta.length} ${porAuta.length <= 4 ? "obľúbené autá" : "obľúbených áut"} v ponuke`;
   if (porAuta.length < 2) { $("porObsah").innerHTML = `<div class="prazdne">Na porovnanie treba aspoň 2 obľúbené porAuta v ponuke.</div>`; return; }
   // najlepšia hodnota v riadku sa zvýrazní (najnižšia cena, najmenej km, najnovší ročník…)
   const naj = (f, min = true) => { const v = porAuta.map(f).filter((x) => x != null && x !== ""); return v.length > 1 && new Set(v).size > 1 ? (min ? Math.min(...v) : Math.max(...v)) : null; };
