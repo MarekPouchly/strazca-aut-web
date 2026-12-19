@@ -2894,9 +2894,9 @@ function vykresli() {
     <button type="button" class="obPozri" data-oblpozri>Pozrieť</button>
     <button type="button" class="obZavri" data-oblzavri aria-label="Zavrieť">×</button></div>` : "";
   $("pSklad").textContent = S.sklad.length;
-  // predané: červený odznak s počtom áut predaných dnes (ako pri Nové); keď dnes nič, sivý celkový počet
+  // predané: červený odznak s počtom áut (jazdených aj skladových) predaných dnes; keď dnes nič, bez čísla
   const predDnes = predZdroj("vsetko").filter((a) => a.predane >= dnesOd()).length;
-  $("pPred").textContent = predDnes || predZdroj("vsetko").length; $("pPred").classList.toggle("nove", predDnes > 0);
+  $("pPred").textContent = predDnes || ""; $("pPred").hidden = !predDnes; $("pPred").classList.toggle("nove", predDnes > 0);
   $("pPred").title = predDnes ? `Dnes predané: ${predDnes}` : "";
   nastavStav();
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("aktivny", t.dataset.tab === S.tab));
