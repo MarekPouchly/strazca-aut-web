@@ -1,4 +1,4 @@
-// Ostrovid – service worker: push upozornenia a červené číslo na ikone
+// Service worker: push upozornenia a červené číslo na ikone
 const ODZNAK = "./__odznak";
 
 async function citajOdznak() {
@@ -22,11 +22,11 @@ self.addEventListener("push", (e) => {
     const n = (await citajOdznak()) + (Number(d.pocet) || 0);
     await ulozOdznak(n);
     // Safari vyžaduje, aby každý push zobrazil notifikáciu
-    await self.registration.showNotification(d.title || "Ostrovid", {
+    await self.registration.showNotification(d.title || "Autá", {
       body: d.body || "",
       tag: d.tag || "strazca",
-      icon: "ikona-192-v2.png",
-      badge: "ikona-192-v2.png",
+      icon: "ikona-radar-192.png",
+      badge: "ikona-radar-192.png",
       data: { url: d.url || "./#nove" },
     });
   })());
