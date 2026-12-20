@@ -3207,8 +3207,8 @@ function vykresli() {
     const zoznam = filtruj(S.tab === "nove" ? nove : S.auta);
     // v Nových aj skladové autá pridané dnes – v samostatnej časti pod jazdenými
     const zSklad = S.tab === "nove" ? filtruj(skladNove) : [];
-    // v Nových aj autá, ktoré dnes zlacneli – najväčšia zľava navrchu
-    const zZlac = S.tab === "nove" ? filtruj(zlNove).sort((x, y) => (staraCena(y) - y.price) - (staraCena(x) - x.price)) : [];
+    // v Nových aj autá, ktoré dnes zlacneli – pri predvolenom zoradení najväčšia zľava navrchu, inak podľa zvoleného zoradenia
+    const zZlac = S.tab !== "nove" ? [] : S.zoradit === "najnovsie" ? filtruj(zlNove).sort((x, y) => (staraCena(y) - y.price) - (staraCena(x) - x.price)) : filtruj(zlNove);
     const spolu = zoznam.length + zSklad.length;
     info = S.tab === "nove"
       ? [spolu || !zZlac.length ? `${spolu} ${spolu === 1 ? "nové auto" : spolu >= 2 && spolu <= 4 ? "nové autá" : "nových áut"}` : "",
