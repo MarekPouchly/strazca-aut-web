@@ -2232,6 +2232,15 @@ function nastavTab(t) {
   S.tab = t; S.stranka = "";
   nacitajFiltre(t);
   ulozVolby();
+  tabDoOdkazu();
+}
+const TAB_HASH = { vsetky: "", nove: "#dnes", sklad: "#skladove", oblubene: "#oblubene", predane: "#predane", vyradene: "#vyradene" };
+const HASH_TAB = { "#dnes": "nove", "#nove": "nove", "#skladove": "sklad", "#sklad": "sklad", "#oblubene": "oblubene", "#predane": "predane", "#vyradene": "vyradene" };
+// záložka sa zapíše do odkazu bez nového záznamu v histórii (Späť nepreskakuje medzi záložkami); nie keď je otvorené okno (#auto…)
+function tabDoOdkazu() {
+  if (location.hash && !(location.hash in HASH_TAB)) return;
+  const h = TAB_HASH[S.tab] ?? "";
+  if (location.hash !== h) history.replaceState(history.state, "", location.pathname + location.search + h);
 }
 try { Object.assign(S, JSON.parse(localStorage.getItem("volby") || "{}")); } catch {}
 // modely sa dajú vybrať viaceré naraz (staršie uložené voľby mali len jeden)
@@ -2869,9 +2878,15 @@ const zdrojFotky = (u, w) => {
 };
 const zmensena = (u, w) => `https://wsrv.nl/?url=${encodeURIComponent(zdrojFotky(u, w))}&w=${w}&output=webp&q=80&we`;
 // keď zmenšovacia služba nefunguje, ukázať pôvodnú fotku; keď ani tá, nechať „Bez fotky“
+// fotka sa nenačítala (napr. server VW občas vráti chybu 504): 1) veľkosť, ktorú má zmenšovacia služba najčastejšie v pamäti,
+// 2) priamo od predajcu, 3) po chvíli ešte raz (výpadky bývajú krátke), až potom „Bez fotky“
 window.nahradnaFotka = (img) => {
-  if (img.dataset.o) { const o = img.dataset.o; img.dataset.o = ""; img.removeAttribute("srcset"); img.src = o; }
-  else img.remove();
+  const o = img.dataset.o, p = +(img.dataset.p || 0);
+  img.dataset.p = p + 1; img.removeAttribute("srcset");
+  if (!o || p > 2) { img.remove(); return; }
+  if (p === 0) img.src = zmensena(o, 600);
+  else if (p === 1) img.src = o;
+  else setTimeout(() => { if (img.isConnected) img.src = zmensena(o, 600) + "&r=" + Date.now() % 1000; }, 4000);
 };
 
 // výbava podľa inzerátu: ukazuje sa len to, čo predajca uvádza („ano“); keď neuvádza, nič
@@ -3364,7 +3379,6 @@ function zavriDetail(zHistorie = false) {
   st.classList.remove("otvoreny"); document.documentElement.style.overflow = "";
   setTimeout(() => { st.hidden = true; }, 200);
   if (!zHistorie && location.hash === "#auto") history.go(-Math.max(1, DET_HL));
-  else if (!zHistorie && location.hash === "#predane") history.back();
   DET_HL = 0; st.dataset.k = "";
 }
 // ======================================================================
@@ -3558,13 +3572,13 @@ if (location.hash === "#statistika") history.replaceState(null, "", location.pat
 $("detStr").addEventListener("click", (e) => { if (e.target === $("detStr")) zavriDetail(); });
 $("report").addEventListener("click", (e) => { if (e.target === $("report")) zavriReport(); });
 addEventListener("popstate", (e) => {
-  if (location.hash !== "#auto" && location.hash !== "#predane") { zavriDetail(true); return; }
+  if (location.hash !== "#auto") { zavriDetail(true); return; }
   // Späť medzi detailmi (z podobného auta na predošlé)
   const k = e.state && e.state.detail, st = $("detStr");
   if (location.hash === "#auto" && typeof k === "string" && !st.hidden && k !== st.dataset.k) { DET_HL = Math.max(1, DET_HL - 1); otvorDetail(k, true); }
 });
 addEventListener("keydown", (e) => { if (e.key === "Escape") zavriDetail(); });
-if (location.hash === "#predane" || location.hash === "#auto") history.replaceState(null, "", location.pathname + location.search);
+if (location.hash === "#auto") history.replaceState(null, "", location.pathname + location.search);
 // ======================================================================
 //  REPORT KONTROL – čo sa stalo pri každej kontrole (kontroly.json zapisuje strazca.py)
 // ======================================================================
@@ -3931,8 +3945,11 @@ document.addEventListener("visibilitychange", () => {
 //  ŠTART
 // ======================================================================
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW", e));
-const tabZOdkazu = (u) => { const m = /#(nove|sklad)$/.exec(u || ""); return m && m[1]; };
-if (tabZOdkazu(location.hash)) { nastavTab(tabZOdkazu(location.hash)); history.replaceState(null, "", location.pathname + location.search); }
+const tabZOdkazu = (u) => { const m = /#[a-z]+$/.exec(u || ""); return m && HASH_TAB[m[0]]; };
+if (tabZOdkazu(location.hash)) nastavTab(tabZOdkazu(location.hash));
+tabDoOdkazu();   // staré odkazy (#nove, #sklad) sa prepíšu na nové názvy
+// zmena odkazu bez obnovenia stránky (vložený odkaz, staré upozornenie) → prepnúť záložku
+addEventListener("hashchange", () => { const t = tabZOdkazu(location.hash); if (t && t !== S.tab) { nastavTab(t); vykresli(); scrollTo({ top: 0 }); } else if (t) tabDoOdkazu(); });
 vynulujOdznak();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") vynulujOdznak(); });
 navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (e) => {
