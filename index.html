@@ -336,7 +336,10 @@ select.chip {
 .riadok.vyb.aktivny .pocet { color: var(--text); }
 .riadok.ziadne { opacity: .38; cursor: default; }
 .riadok.ziadne .vik { filter: grayscale(1); }
-.riadky.modely:not(.rozbalene) .riadok.navyse { display: none; }
+.riadky.modely:not(.rozbalene) .riadok.navyse, .riadky.modely:not(.rozbalene) .znackaNad.navyse { display: none; }
+.znackaNad { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); opacity: .8; padding: 10px 10px 2px; }
+.znackaNad:first-child { padding-top: 2px; }
+.soZnackami .riadok { margin-left: 12px; width: calc(100% - 12px); box-sizing: border-box; }
 .rozbal {
   border: 0;
   background: none;
@@ -541,6 +544,7 @@ select.chip {
   .panel[data-jen] .sekcia:not(.jediny) { display: none; }
   .panel[data-jen] .sekcia.jediny > h3 { display: none; }
   .riadky.modely .riadok.navyse { display: flex !important; }
+  .riadky.modely .znackaNad.navyse { display: block !important; }
   .rozbal { display: none; }
   .riadok { min-height: 44px; font-size: var(--fs-text); }
   .zavoj {
@@ -2995,21 +2999,38 @@ function filtruj(zoznam, ajFiltre = true) {
 const FAJKA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const VYB_NAZOV = { sklo: "Vyhrievané čelné sklo", sedadla: "Vyhrievané sedadlá", volant: "Vyhrievaný volant", tazne: "Ťažné zariadenie" };
 const MODELY_NAVRCHU = 6;   // ďalšie modely sa v bočnom paneli rozbalia
-const MODELY_PRVE = ["Octavia", "Octavia Combi", "Karoq"];   // najväčší záujem – vždy hore v zozname modelov
+const MODELY_PRVE = ["Octavia", "Octavia Combi", "Karoq"];
+const ZNACKY = ["Škoda", "Volkswagen", "Toyota"];
+const ZNACKA_MODELU = {};
+const znackaAuta = (a) => { const t = bezDiakr(a.title || ""); return /^(skoda)\b/.test(t) ? "Škoda" : /^(volkswagen|vw)\b/.test(t) ? "Volkswagen" : /^toyota\b/.test(t) ? "Toyota" : "Iné"; };   // najväčší záujem – vždy hore v zozname modelov
 function chipy() {
   // filter podľa modelu (dá sa vybrať viac naraz) a podľa výbavy
   const zdroj = S.tab === "sklad" ? S.sklad : S.tab === "vyradene" ? S.vyradene : S.tab === "predane" ? predZdroj() : S.tab === "nove" ? S.auta.concat(S.sklad).filter(jeNove) : S.auta;
   const pocty = {};
   zdroj.forEach((a) => { if (a.skupina) pocty[a.skupina] = (pocty[a.skupina] || 0) + 1; });
-  const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || ((MODELY_PRVE.indexOf(x) + 1 || 99) - (MODELY_PRVE.indexOf(y) + 1 || 99)) || pocty[y] - pocty[x]);
-  S.skupiny.forEach((x) => { if (!pocty[x]) { pocty[x] = 0; skupiny.push(x); } });   // zvolené, hoci teraz bez áut – voľba ostáva
+  // značka modelu podľa názvov áut (Škoda / Volkswagen / Toyota) – modely sa zoskupia podľa značky
+  zdroj.forEach((a) => { if (a.skupina && !ZNACKA_MODELU[a.skupina]) ZNACKA_MODELU[a.skupina] = znackaAuta(a); });
+  const zn = (x) => ZNACKA_MODELU[x] || "Iné", poradieZn = (x) => (ZNACKY.indexOf(zn(x)) + 1) || 99;
+  S.skupiny.forEach((x) => { if (!pocty[x]) pocty[x] = 0; });   // zvolené, hoci teraz bez áut – voľba ostáva
+  const skupiny = Object.keys(pocty).sort((x, y) => (x === "Iné") - (y === "Iné") || poradieZn(x) - poradieZn(y) ||
+    ((MODELY_PRVE.indexOf(x) + 1 || 99) - (MODELY_PRVE.indexOf(y) + 1 || 99)) || pocty[y] - pocty[x] || x.localeCompare(y, "sk"));
   S.stranka = "";
-  const navyse = skupiny.length - MODELY_NAVRCHU;
-  $("skupinyChips").innerHTML = skupiny.map((v, i) => {
-    const zap = S.skupiny.includes(v);
-    return `<button type="button" class="riadok${zap ? " aktivny" : ""}${i >= MODELY_NAVRCHU && !zap ? " navyse" : ""}" data-skupina="${esc(v)}" aria-pressed="${zap}"><span class="box">${FAJKA}</span>${esc(v)}<span class="pocet">${pocty[v]}</span></button>`;
-  }).join("") + (navyse > 0 ? `<button type="button" class="rozbal" data-rozbal="1">${S.vsetkyModely ? "Menej modelov" : `Ďalšie modely (${navyse})`}</button>` : "");
+  // pri malom počte modelov sa nič neskrýva (inak by sa skryla celá značka, napr. Toyota)
+  const naVrchu = skupiny.length <= 10 ? skupiny.length : MODELY_NAVRCHU;
+  const navyse = skupiny.length - naVrchu;
+  let html = "", poslZn = null;
+  skupiny.forEach((v, i) => {
+    const zap = S.skupiny.includes(v), skryty = i >= naVrchu && !zap;
+    if (zn(v) !== poslZn && new Set(skupiny.map(zn)).size > 1) {
+      poslZn = zn(v);
+      const vsetkySkryte = skupiny.every((x, j) => zn(x) !== poslZn || (j >= naVrchu && !S.skupiny.includes(x)));
+      html += `<div class="znackaNad${vsetkySkryte ? " navyse" : ""}">${esc(poslZn)}</div>`;
+    }
+    html += `<button type="button" class="riadok${zap ? " aktivny" : ""}${skryty ? " navyse" : ""}" data-skupina="${esc(v)}" aria-pressed="${zap}"><span class="box">${FAJKA}</span>${esc(v)}<span class="pocet">${pocty[v]}</span></button>`;
+  });
+  $("skupinyChips").innerHTML = html + (navyse > 0 ? `<button type="button" class="rozbal" data-rozbal="1">${S.vsetkyModely ? "Menej modelov" : `Ďalšie modely (${navyse})`}</button>` : "");
   $("skupinyChips").classList.toggle("rozbalene", !!S.vsetkyModely);
+  $("skupinyChips").classList.toggle("soZnackami", html.includes("znackaNad"));
   $("modelZrus").innerHTML = S.skupiny.length ? `<button type="button" class="odkaz" data-vsetko="1">Zrušiť</button>` : "";
   // výbava – počet zohľadňuje zvolené modely aj ostatnú zapnutú výbavu
   const vyb = S.tab === "vyradene" ? "" : VYBAVA.map((v) => {
