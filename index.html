@@ -9,6 +9,7 @@
 <script>
 // vzhľad: "auto" (podľa telefónu), "svetly" alebo "tmavy" – nastaviť ešte pred vykreslením, aby stránka nebliklo
 (function () {
+  document.documentElement.classList.add("bn-C");   // bez názvu: stránka začína nadpisom záložky
   // verzia dát – stiahne sa hneď (pár bajtov), kým sa načítava zvyšok stránky
   try { window.__verzia = fetch("verzia.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); } catch (e) {}
   document.documentElement.classList.add("d-A");
@@ -1962,6 +1963,16 @@ html.uvodSvetly .uvod.vC.f2 { box-shadow: 0 30px 60px rgba(28,40,96,.2); }
 .porDrah { color: #d9822b; font-weight: 700; }
 .porPred { font-size: 12px; color: var(--muted); }
 .porTab s { color: var(--muted); font-size: 12px; }
+/* ===== BEZ NÁZVU – stránka začína nadpisom záložky (na PC bočný panel kartou so stavom) ===== */
+@media (min-width: 960px) { html.bn-C .popis { display: none; } }
+/* C: žiadna hlavička – stránka začína nadpisom, tlačidlá vzhľadu a účtu vpravo hore */
+@media (max-width: 959px) {
+  html.bn-C .znacka { display: none; }
+  html.bn-C .akcie { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 16px; z-index: 5; }
+  html.bn-C .obsah { padding-top: 6px; }
+  html.bn-C .titul { padding-right: 56px; min-height: 44px; }
+}
+@media (min-width: 960px) { html.bn-C .znacka { display: none; } }
 .titul, .titul h2, .titul .info { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 @media (max-width: 340px) { .infoStav { display: block !important; white-space: normal !important; } .infoStav .bodka { display: inline-block; margin-right: 6px; vertical-align: middle; } }
 @media (max-width: 300px) { .tabs .tab .t { font-size: 10px; letter-spacing: -.01em; } }
