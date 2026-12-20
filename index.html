@@ -422,6 +422,8 @@ select.chip {
   .akcie .ucet .avatar { width: 32px; height: 32px; font-size: var(--fs-ovladanie); }
   .zoznam .hviezda { width: 38px; height: 38px; right: 8px; top: 8px; }
   .zoznam .hviezda svg { width: 21px; height: 21px; }
+  .zoznam .porVah { width: 38px; height: 38px; right: 8px; top: 54px; }
+  .zoznam .porVah svg { width: 21px; height: 21px; }
 }
 @media (max-width: 959px) {
   .app {
@@ -1925,7 +1927,6 @@ html.uvodSvetly .uvod.vC.f2 { box-shadow: 0 30px 60px rgba(28,40,96,.2); }
 .dsWeby { display: flex; flex-direction: column; gap: 8px; }
 .dsInzerat { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; border-radius: 16px;
   background: var(--gradA, var(--accent)); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 10px 24px -12px rgba(59,91,253,.6); }
-.dsInzerat + .dsInzerat { background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
 .dsPor { display: flex; flex-direction: column; gap: 10px; }
 .porVerdikt { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
 .porVerdikt.lac { color: var(--good); }
@@ -1954,6 +1955,24 @@ html.uvodSvetly .uvod.vC.f2 { box-shadow: 0 30px 60px rgba(28,40,96,.2); }
 .porDrah { color: #d9822b; font-weight: 700; }
 .porPred { font-size: 12px; color: var(--muted); }
 .porTab s { color: var(--muted); font-size: 12px; }
+.porBtnL { display: inline-flex; align-items: center; gap: 10px; text-align: left; }
+.porBtnL svg { flex: none; width: 24px; height: 24px; color: var(--accent); }
+.porVah { position: absolute; z-index: 3; right: 10px; top: 62px; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: rgba(255,255,255,.92); color: #4a5560; box-shadow: 0 2px 8px rgba(0,0,0,.18); transition: transform .12s, background .15s, color .15s; }
+:where(.d-A) .porVah { background: rgba(255,255,255,.9); border: 1px solid rgba(255,255,255,.7); }
+.porVah svg { width: 24px; height: 24px; }
+.porVah:active { transform: scale(.9); }
+.porVah.on, :where(.d-A) .porVah.on { background: var(--accent); color: #fff; border-color: transparent; }
+.zoznam .porVah { width: 34px; height: 34px; right: 6px; top: 46px; }
+.zoznam .porVah svg { width: 19px; height: 19px; }
+.porPlav { position: fixed; z-index: 60; right: 16px; bottom: calc(100px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px 10px 14px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; font-size: 15px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; animation: porPlavIn .25s ease-out; }
+.porPlav[hidden] { display: none; }
+.porPlav .porPlavI svg { display: block; width: 22px; height: 22px; }
+.porPlav b { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: var(--accent); font-size: 13px; }
+@media (min-width: 960px) { .porPlav { bottom: 24px; right: 24px; } }
+@keyframes porPlavIn { from { transform: translateY(12px) scale(.9); opacity: 0; } }
 .porVyberNad { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 4px 8px; }
 .porVyber { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; margin-bottom: 14px; }
 @media (max-width: 959px) { .porVyber { grid-template-columns: 1fr 1fr; } .porCip { padding: 8px 8px 8px 12px; } .porCip .f { display: none; } }
@@ -2070,6 +2089,7 @@ html.uvodSvetly .uvod.vC.f2 { box-shadow: 0 30px 60px rgba(28,40,96,.2); }
     <div id="dsObsah"></div>
   </div>
 </section>
+<button type="button" class="porPlav" id="porPlav" data-porovnaj hidden><span class="porPlavI"></span><span id="porPlavT">Porovnať</span><b id="porPlavN">0</b></button>
 <section class="report" id="porStr" hidden aria-label="Porovnanie obľúbených">
   <div class="rpObal">
     <div class="rpHlava">
@@ -2789,6 +2809,7 @@ $("ucetZavriet").onclick = () => $("dlgUcet").close();
 // ======================================================================
 //  VYKRESLENIE
 // ======================================================================
+const VAHY = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15.5M8 19.5h8M4.5 7.5h15"/><circle cx="12" cy="4" r="1.2" fill="currentColor" stroke="none"/><path d="M6.5 7.5 3.6 13.4M6.5 7.5l2.9 5.9M17.5 7.5l-2.9 5.9M17.5 7.5l2.9 5.9"/><path d="M3.2 13.4h6.6a3.3 3.3 0 0 1-6.6 0ZM14.2 13.4h6.6a3.3 3.3 0 0 1-6.6 0Z" fill="currentColor" fill-opacity=".18"/></svg>`;
 const HVIEZDA = `<svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="none" stroke="#4a5560" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 
 // fotky od predajcov majú 130–260 kB; cez wsrv.nl ich dostaneme zmenšené na veľkosť karty (~15–25 kB, WebP)
@@ -2856,6 +2877,7 @@ function karta(a, obl, vyradene = false) {
         <span class="stitky">${stitky}</span>${zmizlo ? `<span class="predane">PREDANÉ</span>` : ""}${vyradene ? "" : vybStitky(a)}</div>
       ${jeObl && !vyradene ? `<span class="ulozil" title="Uložené ${new Date(obl.cas).toLocaleDateString("sk-SK")}">Uložil(a) ${esc(obl.pridal || "")}</span>` : ""}
       ${S.fb && !vyradene && ((S.moze && !a.predane) || jeObl) ? `<button class="hviezda${jeObl ? " on" : ""}" data-k="${esc(a.k)}" aria-label="${jeObl ? "Odobrať z obľúbených" : "Pridať do obľúbených"}">${HVIEZDA}</button>` : ""}
+      ${S.tab === "oblubene" && jeObl && !vyradene ? `<button type="button" class="porVah${porVyber.has(a.k) ? " on" : ""}" data-porvah="${esc(a.k)}" aria-pressed="${porVyber.has(a.k)}" aria-label="${porVyber.has(a.k) ? "Odobrať z porovnania" : "Pridať do porovnania"}" title="Porovnať">${VAHY}</button>` : ""}
     </div>
     <div class="telo">
       ${oZl ? `<div class="oblZlPas" title="Odkedy si ho uložil: ${eur(oZl.z)} → ${eur(a.price)}">★ Obľúbené zlacnelo o ${eur(oZl.o)}</div>` : ""}
@@ -3037,7 +3059,7 @@ function vykresli() {
         .sort((x, y) => (!!x.o.zmizlo - !!y.o.zmizlo) ||
           (S.zoradit === "najnovsie" ? (y.o.cas || 0) - (x.o.cas || 0) : poradie.get(x.a) - poradie.get(y.a)));
       info = `${zobraz.length} obľúbených`;
-      html = (obl.length >= 2 ? `<button type="button" class="porBtn" data-porovnaj><span>Porovnať obľúbené autá vedľa seba</span><span aria-hidden="true">›</span></button>` : "") +
+      html = 
         zobraz.map(({ a, o }) => karta(a, o)).join("") ||
         `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.${S.moze ? "<br>Ťuknite na hviezdičku pri aute." : ""}</div>`;
     }
@@ -3128,6 +3150,7 @@ function vykresli() {
   kriteria();
   $("mriezka").classList.toggle("zoznam", S.zobrazenie === "zoznam");
   $("mriezka").classList.toggle("vOblubenych", S.tab === "oblubene");
+  obnovPorUI();
   $("zobrazenie").innerHTML = S.zobrazenie === "zoznam" ? IKONA_MRIEZKA : IKONA_ZOZNAM;
   $("zobrazenie").setAttribute("aria-label", S.zobrazenie === "zoznam" ? "Zobraziť ako mriežku" : "Zobraziť ako zoznam");
   $("spodok").innerHTML = S.tab === "vyradene"
@@ -3258,26 +3281,40 @@ function otvorPorovnanie() {
   st.hidden = false; requestAnimationFrame(() => st.classList.add("otvoreny"));
   document.documentElement.style.overflow = "hidden";
   if (location.hash !== "#porovnanie") history.pushState({ por: 1 }, "", "#porovnanie");
-  vykresliPorovnanie();
+  vykresliPorovnanie(); obnovPorUI();
 }
 function zavriPorovnanie(zHistorie = false) {
   const st = $("porStr"); if (st.hidden) return;
   st.classList.remove("otvoreny"); document.documentElement.style.overflow = "";
-  setTimeout(() => { st.hidden = true; }, 200);
+  setTimeout(() => { st.hidden = true; obnovPorUI(); }, 200);
   if (!zHistorie && location.hash === "#porovnanie") history.back();
 }
-// výber áut do porovnania – pamätá sa v prehliadači; nové obľúbené v ponuke sú vybrané automaticky
-const POR_VYBER = "ostrovid-porovnanie";
-function nacitajPorVyber() { try { return JSON.parse(localStorage.getItem(POR_VYBER)) || null; } catch { return null; } }
-function ulozPorVyber(v) { try { localStorage.setItem(POR_VYBER, JSON.stringify(v)); } catch {} }
+// výber áut do porovnania (ikonka váh pri aute, ako na Alze) – pamätá sa v prehliadači
+const POR_VYBER = "ostrovid-porovnanie-vyber";
+const porVyber = (() => { try { return new Set(JSON.parse(localStorage.getItem(POR_VYBER)) || []); } catch { return new Set(); } })();
+function ulozPorVyber() { try { localStorage.setItem(POR_VYBER, JSON.stringify([...porVyber])); } catch {} }
+function porVybrane() {   // len autá, ktoré sú stále v obľúbených
+  const ok = S.oblAuta || new Map(); return [...porVyber].filter((k) => ok.has(k)).map((k) => ok.get(k));
+}
+function prepniPorVyber(k) {
+  if (porVyber.has(k)) porVyber.delete(k); else porVyber.add(k);
+  ulozPorVyber(); obnovPorUI();
+}
+// tlačidlá v Obľúbených sa obnovia bez prekreslenia zoznamu
+function obnovPorUI() {
+  document.querySelectorAll("[data-porvah]").forEach((b) => { const on = porVyber.has(b.dataset.porvah);
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "Odobrať z porovnania" : "Pridať do porovnania"); });
+  const n = porVybrane().length, txt = porBtnTxt(n);
+  document.querySelectorAll(".porBtn [data-portxt]").forEach((x) => { x.textContent = txt; });
+  const pl = $("porPlav"); if (pl) { pl.hidden = !(S.tab === "oblubene" && n > 0 && $("porStr").hidden); $("porPlavN").textContent = n; $("porPlavT").textContent = n < 2 ? "Vyber ešte 1" : "Porovnať"; }
+}
+const porBtnTxt = (n) => n >= 2 ? `Porovnať vybrané autá (${n})` : n === 1 ? "Vybrané 1 auto – pridaj ešte aspoň jedno" : "Ťukni na váhy pri aute a pridaj ho do porovnania";
 function vykresliPorovnanie() {
   const vsetky = [...(S.oblAuta || new Map()).values()];
   const mimo = (a) => !!(a.predane || (S.obl[kluc(a.k)] || {}).zmizlo);
   vsetky.sort((x, y) => mimo(x) - mimo(y));
-  // uložený výber: {vyb:[kľúče], zrus:[kľúče]} – čo nie je ani v jednom, je vybrané, ak je v ponuke
-  const ul = nacitajPorVyber() || { vyb: [], zrus: [] };
-  const jeVyb = (a) => ul.vyb.includes(a.k) || (!ul.zrus.includes(a.k) && !mimo(a));
-  const porAuta = vsetky.filter(jeVyb);
+  const jeVyb = (a) => porVyber.has(a.k);
+  const porAuta = porVybrane();
   $("porPod").textContent = `Vybrané ${porAuta.length} z ${vsetky.length} obľúbených`;
   const cipy = `<div class="porVyberNad">Ťukni na auto – pridáš ho alebo odoberieš</div><div class="porVyber" role="group" aria-label="Autá v porovnaní">${vsetky.map((a) => { const u = udaje(a), v = jeVyb(a);
     return `<button type="button" class="porCip${v ? " vyb" : ""}${mimo(a) ? " mimo" : ""}" data-porprepni="${esc(a.k)}" aria-pressed="${v}">
@@ -3285,12 +3322,7 @@ function vykresliPorovnanie() {
       <span class="t"><b>${esc(u.nadpis.replace(/^(Škoda|Volkswagen|Toyota) /, ""))}${u.vyb ? ` <i>${esc(u.vyb)}</i>` : ""}</b><small>${eur(a.price)}${mimo(a) ? (a.predane ? " · predané" : " · stiahnuté") : ""}</small></span>
       <span class="z" aria-hidden="true">${v ? "✓" : "+"}</span></button>`; }).join("")}</div>`;
   const naviaz = () => $("porObsah").querySelectorAll("[data-porprepni]").forEach((x) => { x.onclick = () => {
-    const k = x.dataset.porprepni, a = vsetky.find((b) => b.k === k), v = jeVyb(a);
-    ul.vyb = ul.vyb.filter((y) => y !== k); ul.zrus = ul.zrus.filter((y) => y !== k);
-    if (v) ul.zrus.push(k); else ul.vyb.push(k);
-    // upratanie kľúčov áut, ktoré už nie sú v obľúbených
-    const ok = new Set(vsetky.map((b) => b.k)); ul.vyb = ul.vyb.filter((y) => ok.has(y)); ul.zrus = ul.zrus.filter((y) => ok.has(y));
-    ulozPorVyber(ul); vykresliPorovnanie(); }; });
+    prepniPorVyber(x.dataset.porprepni); vykresliPorovnanie(); }; });
   if (porAuta.length < 2) { $("porObsah").innerHTML = cipy + `<div class="prazdne">Vyber aspoň 2 autá, ktoré chceš porovnať.</div>`; naviaz(); return; }
   // najlepšia hodnota v riadku sa zvýrazní (najnižšia cena, najmenej km, najnovší ročník…)
   const naj = (f, min = true) => { const v = porAuta.map(f).filter((x) => x != null && x !== ""); return v.length > 1 && new Set(v).size > 1 ? (min ? Math.min(...v) : Math.max(...v)) : null; };
@@ -3320,6 +3352,7 @@ function vykresliPorovnanie() {
   naviaz();
 }
 $("porSpat").onclick = () => zavriPorovnanie();
+document.querySelector("#porPlav .porPlavI").innerHTML = VAHY;
 $("porStr").addEventListener("click", (e) => { if (e.target === $("porStr")) zavriPorovnanie(); });
 addEventListener("popstate", () => { if (location.hash !== "#porovnanie" && location.hash !== "#auto") zavriPorovnanie(true); });
 if (location.hash === "#porovnanie") history.replaceState(null, "", location.pathname + location.search);
@@ -3707,6 +3740,8 @@ $("panel").addEventListener("click", (e) => {
 });
 $("zoradit").onchange = (e) => { S.zoradit = e.target.value; ulozVolby(); vykresli(); };
 $("mriezka").onclick = (e) => {
+  const pv = e.target.closest("[data-porvah]");
+  if (pv) { e.preventDefault(); e.stopPropagation(); prepniPorVyber(pv.dataset.porvah); return; }
   const h = e.target.closest(".hviezda"); if (!h) return;
   e.preventDefault();
   const k = h.dataset.k, aktualne = S.auta.concat(S.sklad).find((x) => x.k === k);
@@ -3758,7 +3793,7 @@ function otvorFotku(img) {
     if (d > 90) zavri(); else if (d > 8) big.style.transform = "none"; });
 }
 $("mriezka").addEventListener("click", (e) => {
-  if (S.zobrazenie !== "zoznam" || e.target.closest(".hviezda")) return;
+  if (S.zobrazenie !== "zoznam" || e.target.closest(".hviezda, .porVah")) return;
   const foto = e.target.closest(".foto"), img = foto && foto.querySelector("img");
   if (!img) return;
   e.preventDefault(); e.stopPropagation();
