@@ -3063,7 +3063,7 @@ function vykresli() {
         .sort((x, y) => (!!x.o.zmizlo - !!y.o.zmizlo) ||
           (S.zoradit === "najnovsie" ? (y.o.cas || 0) - (x.o.cas || 0) : poradie.get(x.a) - poradie.get(y.a)));
       info = `${zobraz.length} obľúbených`;
-      html = (obl.length >= 2 ? `<button type="button" class="porBtn" data-porovnaj><span class="porBtnL">${VAHY}<span data-portxt>${porBtnTxt(porVybrane().length)}</span></span><span aria-hidden="true">›</span></button>` : "") +
+      html = 
         zobraz.map(({ a, o }) => karta(a, o)).join("") ||
         `<div class="prazdne"><div class="velke">☆</div>Zatiaľ žiadne obľúbené.${S.moze ? "<br>Ťuknite na hviezdičku pri aute." : ""}</div>`;
     }
