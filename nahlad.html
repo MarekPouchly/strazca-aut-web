@@ -3820,10 +3820,13 @@ $("mriezka").onclick = (e) => {
 function otvorFotku(img) {
   const karta = img.closest(".karta"), odkaz = karta && karta.querySelector(".nazov");
   const cena = karta && karta.querySelector(".cena b");
+  // odkaz na inzerát predajcu (názov karty už otvára detail na webe)
+  const autoK = odkaz && odkaz.dataset.detail ? najdiAuto(odkaz.dataset.detail) : null;
+  const urlInz = autoK && autoK.url ? autoK.url : odkaz && odkaz.href && !/#auto$/.test(odkaz.href) ? odkaz.href : "";
   const box = document.createElement("div");
   box.className = "zvacsenie";
   box.innerHTML = `<img alt=""><button class="zvZavriet" type="button" aria-label="Zavrieť">×</button>
-    <div class="zvPopis"><span>${odkaz ? esc(odkaz.textContent.trim()) : ""}</span>${cena ? `<b>${esc(cena.textContent)}</b>` : ""}${odkaz && odkaz.href ? `<a href="${esc(odkaz.href)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>` : ""}</div>`;
+    <div class="zvPopis"><span>${odkaz ? esc(odkaz.textContent.trim()) : ""}</span>${cena ? `<b>${esc(cena.textContent)}</b>` : ""}${urlInz ? `<a href="${esc(urlInz)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>` : ""}</div>`;
   const big = box.querySelector("img");
   big.src = img.currentSrc || img.src;
   document.body.append(box);
