@@ -51,6 +51,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="uvod-svetly-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="uvod-1125x2436.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="uvod-svetly-1125x2436.png">
+<link rel="preconnect" href="https://wsrv.nl">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@800&family=Manrope:wght@400..800&display=swap">
@@ -2861,8 +2862,9 @@ const SIZES_MRIEZKA = "(max-width: 639px) and (min-resolution: 2.5dppx) calc((10
 // niektoré weby dávajú do zoznamu len malú fotku – na väčšie zobrazenie (mriežka na PC, detail, zväčšenie) sa berie ich väčšia verzia
 // Škoda Plus: …__normal.jpg je 320 px, …__big.jpg 1920 px; DasWeltAuto: …/440 je 440 px, …/1200 alebo …/1920
 const zdrojFotky = (u, w) => {
-  if (w > 320 && /skodaplus\.sk\/images\/car\/.*__normal\.jpg$/i.test(u)) return u.replace(/__normal\.jpg$/i, "__big.jpg");
-  if (w > 440 && /porscheinformatik\.com\/.*\/images\/[^/]+\/\d+$/i.test(u)) return u.replace(/\/\d+$/, w > 1200 ? "/1920" : "/1200");
+  // len pre detail a zväčšenie (≥ 900 px) – veľký originál sa sťahuje pomalšie, na náhľady v zozname stačí malý
+  if (w >= 900 && /skodaplus\.sk\/images\/car\/.*__normal\.jpg$/i.test(u)) return u.replace(/__normal\.jpg$/i, "__big.jpg");
+  if (w >= 900 && /porscheinformatik\.com\/.*\/images\/[^/]+\/\d+$/i.test(u)) return u.replace(/\/\d+$/, w > 1200 ? "/1920" : "/1200");
   return u;
 };
 const zmensena = (u, w) => `https://wsrv.nl/?url=${encodeURIComponent(zdrojFotky(u, w))}&w=${w}&output=webp&q=80&we`;
