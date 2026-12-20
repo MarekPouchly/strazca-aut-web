@@ -1968,7 +1968,9 @@ html.uvodSvetly .uvod.vC.f2 { box-shadow: 0 30px 60px rgba(28,40,96,.2); }
   html.bn-C .znacka { display: none; }
   html.bn-C .akcie { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 16px; z-index: 5; }
   html.bn-C .obsah { padding-top: 6px; }
-  html.bn-C .titul { padding-right: 56px; min-height: 44px; }
+  /* miesto pre tlačidlá vpravo hore (vzhľad, Prihlásiť/účet) – nadpis ich obteká, ďalšie riadky idú na celú šírku */
+  html.bn-C .titul::before { content: ""; float: right; width: calc(var(--akcieW, 56px) + 6px); height: 46px; }
+  html.bn-C .titul h2 { display: block; }
 }
 @media (min-width: 960px) { html.bn-C .znacka { display: none; } }
 .titul, .titul h2, .titul .info { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
@@ -3488,6 +3490,9 @@ function vykresliPorovnanie() {
   naviaz();
 }
 $("porSpat").onclick = () => zavriPorovnanie();
+// šírka tlačidiel vpravo hore (mení sa po prihlásení) → toľko miesta im nadpis nechá
+{ const ak = document.querySelector(".akcie"), nastavAk = () => document.documentElement.style.setProperty("--akcieW", ak.offsetWidth + "px");
+  if (ak) { nastavAk(); new ResizeObserver(nastavAk).observe(ak); } }
 addEventListener("keydown", (e) => { if (e.key === "Escape" && $("detStr").hidden) zavriPorovnanie(); });
 document.querySelector("#porPlav .porPlavI").innerHTML = VAHY;
 $("porStr").addEventListener("click", (e) => { if (e.target === $("porStr")) zavriPorovnanie(); });
