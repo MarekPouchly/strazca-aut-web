@@ -9,6 +9,8 @@
 <script>
 // vzhľad: "auto" (podľa telefónu), "svetly" alebo "tmavy" – nastaviť ešte pred vykreslením, aby stránka nebliklo
 (function () {
+  // verzia dát – stiahne sa hneď (pár bajtov), kým sa načítava zvyšok stránky
+  try { window.__verzia = fetch("verzia.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); } catch (e) {}
   document.documentElement.classList.add("d-A");
   window.UVOD_V = "C";   // úvodná animácia
   document.documentElement.classList.add("uvodBezi", "uv" + window.UVOD_V);
@@ -51,7 +53,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="uvod-svetly-1125x2436.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@800&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@800&family=Manrope:wght@400..800&display=swap">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="ikona-180-v2.png">
 <link rel="icon" href="ikona-192-v2.png">
@@ -2243,8 +2245,10 @@ const vSkupine = (a) => !S.skupiny.length || !a.skupina || S.skupiny.includes(a.
 // ======================================================================
 //  POMOCNÉ
 // ======================================================================
-const eur = (n) => n ? n.toLocaleString("sk-SK").replace(/[\u00a0\u202f ]/g, "\u00a0") + " €" : "cena neuvedená";
-const km = (n) => n == null ? "" : n.toLocaleString("sk-SK").replace(/[\u00a0\u202f ]/g, "\u00a0") + " km";
+const CISLO = new Intl.NumberFormat("sk-SK"), cislo = (n) => CISLO.format(n).replace(/[\u00a0\u202f ]/g, "\u00a0");
+const eur = (n) => n ? cislo(n) + " €" : "cena neuvedená";
+const km = (n) => n == null ? "" : cislo(n) + " km";
+const DEN_MES = new Intl.DateTimeFormat("sk-SK", { day: "numeric", month: "numeric" });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const kluc = (k) => k.replace(/[.#$\[\]\/:]/g, "_").slice(0, 700);
 function pred(ts) {
@@ -2254,14 +2258,15 @@ function pred(ts) {
   const h = Math.round(m / 60); if (h < 24) return `pred ${h} h`;
   const d = Math.round(h / 24); if (d === 1) return "včera";
   if (d < 7) return `pred ${d} dňami`;
-  return new Date(ts).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric" });
+  return DEN_MES.format(new Date(ts));
 }
 // ---- rozvrh kontrol (spúšťa cron-job.org, čas Bratislava) ----
 // pracovné dni: každých 30 min 6:23–20:23 a ešte 22:23; víkend: každé 2 hodiny 6:23–22:23
 const ROZVRH = { behMin: 8 };
+let FMT_BA = null;
 function casBA(d = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bratislava", weekday: "short",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value]));
+  FMT_BA ||= new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bratislava", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const p = Object.fromEntries(FMT_BA.formatToParts(d).map((x) => [x.type, x.value]));
   return { den: { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday], min: +p.hour * 60 + +p.minute };
 }
 const terminy = (den) => den <= 5
@@ -2359,9 +2364,14 @@ function udaje(a) {
   const nadpis = znacka && mod !== "Iné" ? [znacka, mod, kar].filter(Boolean).join(" ") : t;
   return { nadpis, vyb, motor, kw, prev, awd };
 }
-// predajca bez právnej formy, PSČ a opakovaní
+// predajca bez právnej formy, PSČ a opakovaní (výsledok sa pamätá – rovnakí predajcovia sa opakujú stále dookola)
+const PREDAJCA = new Map();
 function predajca(d) {
   d = d || "";
+  if (!PREDAJCA.has(d)) PREDAJCA.set(d, predajcaUprav(d));
+  return PREDAJCA.get(d);
+}
+function predajcaUprav(d) {
   if (/^Todos\s*(\(|$)/i.test(d)) return "Todos";   // bez pobočky (len kategórie)
   if (/najbližšieho partnera/i.test(d)) return "u ktoréhokoľvek predajcu";
   d = d.replace(/,?\s*(spol\.?\s*s\.?\s*r\.?\s*o\.?|s\.\s?r\.\s?o\.?|a\.\s?s\.)/gi, " ").replace(/\b\d{3}\s?\d{2}\b/g, " ")
@@ -2377,9 +2387,27 @@ function predajca(d) {
 // ======================================================================
 //  DÁTA
 // ======================================================================
-async function nacitajAuta() {
-  const r = await fetch("auta.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
-  const d = await r.json();
+// ---- dáta: verzia.json (pár bajtov) povie, či sa súbory zmenili; nezmenené sa berú z pamäte prehliadača ----
+let VERZIA = null;
+async function nacitajVerziu(prvy = false) {
+  let v = null;
+  try { v = prvy && window.__verzia ? await window.__verzia : null; } catch {}
+  if (!v) try { const r = await fetch("verzia.json?t=" + Date.now(), { cache: "no-store" }); v = r.ok ? await r.json() : null; } catch {}
+  if (v && typeof v === "object") VERZIA = v;
+  return VERZIA;
+}
+async function nacitajJson(meno) {
+  const h = VERZIA && VERZIA[meno];
+  const r = h ? await fetch(`${meno}?v=${h}`) : await fetch(`${meno}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(meno + " " + r.status);
+  return r.json();
+}
+let NACITANE_AUTA = "";   // verzia auta.json, ktorá je práve zobrazená
+async function nacitajAuta(prvy = false) {
+  await nacitajVerziu(prvy);
+  const ver = VERZIA && VERZIA["auta.json"] ? VERZIA["auta.json"] + "|" + (VERZIA["kontroly.json"] || "") : "";
+  if (ver && ver === NACITANE_AUTA) return false;   // nič nové – netreba nič sťahovať ani prepočítavať
+  const d = await nacitajJson("auta.json");
   S.auta = d.auta.map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) }));
   S.vyradene = (d.vyradene || []).map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.sklad = (d.sklad || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
@@ -2392,6 +2420,8 @@ async function nacitajAuta() {
   S.autaVsetky = S.auta;             // všetky inzeráty (aj duplicitné) – pre obľúbené a detail
   S.auta = zlucDuplicity(S.autaVsetky);
   hodnotCeny();
+  NACITANE_AUTA = ver;
+  return true;
 }
 // rovnaké auto ponúkané na viacerých weboch (napr. IMPA aj Škoda Plus): rovnaký model, ročník, km aj cena, iný web
 // → jedna karta (prvé videné), ostatné inzeráty v a.inde; sledovaná výbava sa zlúči
@@ -2420,13 +2450,15 @@ function hodnotCeny() {
     if (!a.price || a.km == null || !a.year) continue;
     const k = kDupl(a); if (videne.has(k)) continue; videne.add(k); pool.push(a);
   }
-  const kw = new Map(pool.map((b) => [b, udaje(b).kw]));
+  const kw = new Map(pool.map((b) => [b, udaje(b).kw])), pv = new Map(pool.map((b) => [b, prevodovka(b)])), kd = new Map(pool.map((b) => [b, kDupl(b)]));
+  const podlaSkupiny = new Map();
+  for (const b of pool) { if (!podlaSkupiny.has(b.skupina)) podlaSkupiny.set(b.skupina, []); podlaSkupiny.get(b.skupina).push(b); }
   for (const a of S.auta) {
     a.cenaPor = null;
     if (!a.price || a.km == null || !a.year) continue;
-    const ka = kw.get(a) ?? udaje(a).kw, pa = prevodovka(a);
-    const pod = pool.filter((b) => b !== a && kDupl(b) !== kDupl(a) && b.skupina === a.skupina && Math.abs(b.year - a.year) <= 1 &&
-      Math.abs(b.km - a.km) <= 25000 && (!ka || !kw.get(b) || ka === kw.get(b)) && (!pa || !prevodovka(b) || pa === prevodovka(b)));
+    const ka = kw.get(a) ?? udaje(a).kw, pa = pv.get(a) ?? prevodovka(a), kda = kDupl(a);
+    const pod = (podlaSkupiny.get(a.skupina) || []).filter((b) => b !== a && kd.get(b) !== kda && Math.abs(b.year - a.year) <= 1 &&
+      Math.abs(b.km - a.km) <= 25000 && (!ka || !kw.get(b) || ka === kw.get(b)) && (!pa || !pv.get(b) || pa === pv.get(b)));
     if (pod.length < 4) continue;
     const ceny = pod.map((b) => b.price).sort((x, y) => x - y), n = ceny.length;
     const med = n % 2 ? ceny[(n - 1) / 2] : Math.round((ceny[n / 2 - 1] + ceny[n / 2]) / 2);
@@ -2440,8 +2472,8 @@ const dniOdPridania = (a) => a.prvy_krat ? Math.max(0, Math.floor((Date.now() - 
 // zlacnené autá: z trvalej histórie cien (auta.json → ceny) a z kontrol za 30 dní (kontroly.json → zl, podľa odkazu)
 async function nacitajZlacnene() {
   try {
-    const r = await fetch("kontroly.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
-    const k = await r.json(), m = new Map();
+    const k = await nacitajJson("kontroly.json"), m = new Map();
+    S.kontrolyData = k;
     for (const c of k.kontroly || []) for (const e of c.zl || []) {
       if (!e.u) continue;
       const t = Date.parse(c.c) || 0, x = m.get(e.u) || { z: 0, kedy: 0, zoz: [] };
@@ -2813,7 +2845,19 @@ const VAHY = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const HVIEZDA = `<svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="none" stroke="#4a5560" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 
 // fotky od predajcov majú 130–260 kB; cez wsrv.nl ich dostaneme zmenšené na veľkosť karty (~15–25 kB, WebP)
-const zmensena = (u, w) => `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=${w}&output=webp&q=80&we`;
+// veľkosti fotiek v kartách: zmenšovacia služba pošle len toľko pixelov, koľko displej naozaj ukáže
+// (na 3× displeji iPhonu stačí 2× rozlíšenie – rozdiel na fotke auta nevidno, dáta sú o polovicu menšie)
+const FOTO_SIRKY = [200, 300, 400, 600, 800];
+const SIZES_ZOZNAM = "(max-width: 639px) and (min-resolution: 2.5dppx) 22vw, (max-width: 639px) 32vw, (max-width: 959px) 200px, 280px";
+const SIZES_MRIEZKA = "(max-width: 639px) and (min-resolution: 2.5dppx) calc((100vw - 40px) * .67), (max-width: 639px) calc(100vw - 40px), 340px";
+// niektoré weby dávajú do zoznamu len malú fotku – na väčšie zobrazenie (mriežka na PC, detail, zväčšenie) sa berie ich väčšia verzia
+// Škoda Plus: …__normal.jpg je 320 px, …__big.jpg 1920 px; DasWeltAuto: …/440 je 440 px, …/1200 alebo …/1920
+const zdrojFotky = (u, w) => {
+  if (w > 320 && /skodaplus\.sk\/images\/car\/.*__normal\.jpg$/i.test(u)) return u.replace(/__normal\.jpg$/i, "__big.jpg");
+  if (w > 440 && /porscheinformatik\.com\/.*\/images\/[^/]+\/\d+$/i.test(u)) return u.replace(/\/\d+$/, w > 1200 ? "/1920" : "/1200");
+  return u;
+};
+const zmensena = (u, w) => `https://wsrv.nl/?url=${encodeURIComponent(zdrojFotky(u, w))}&w=${w}&output=webp&q=80&we`;
 // keď zmenšovacia služba nefunguje, ukázať pôvodnú fotku; keď ani tá, nechať „Bez fotky“
 window.nahradnaFotka = (img) => {
   if (img.dataset.o) { const o = img.dataset.o; img.dataset.o = ""; img.removeAttribute("srcset"); img.src = o; }
@@ -2861,9 +2905,9 @@ function karta(a, obl, vyradene = false) {
     a.zoSkladu ? `<span class="stitok skladS">Skladovka</span>` : "",
     a.predane && a.predane >= dnesOd() ? `<span class="stitok predDnes">DNES</span>` : "",
   ].join("");
-  const foto = a.predane && a.foto ? `<img src="${esc(a.foto)}" alt="" loading="lazy" onerror="this.remove()">` : a.img ? `<img src="${esc(zmensena(a.img, 600))}" srcset="${esc(zmensena(a.img, 300))} 300w, ${esc(zmensena(a.img, 600))} 600w, ${esc(zmensena(a.img, 900))} 900w"
-    sizes="${S.zobrazenie === "zoznam" ? "(max-width: 640px) 36vw, 200px" : "(max-width: 640px) 100vw, 380px"}" data-o="${esc(a.img)}"
-    alt="" loading="lazy" referrerpolicy="no-referrer" onerror="nahradnaFotka(this)">` : "";
+  const foto = a.predane && a.foto ? `<img src="${esc(a.foto)}" alt="" loading="lazy" onerror="this.remove()">` : a.img ? `<img src="${esc(zmensena(a.img, 600))}" srcset="${FOTO_SIRKY.map((w) => `${esc(zmensena(a.img, w))} ${w}w`).join(", ")}"
+    sizes="${S.zobrazenie === "zoznam" ? SIZES_ZOZNAM : SIZES_MRIEZKA}" data-o="${esc(a.img)}"
+    alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="nahradnaFotka(this)">` : "";
   const u = udaje(a), sklad = /_sklad$/.test(a.site);
   const spec = [a.year ? (sklad ? "MR " + a.year : a.year) : "", sklad && !a.demo ? "" : (a.km == null ? "km neuvedené" : km(a.km)),
     u.motor, u.kw ? u.kw + " kW" : "", u.prev, u.awd ? "4×4" : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
@@ -3157,10 +3201,31 @@ function vykresli() {
     ? `<button type="button" data-spat="1">← Späť na všetky autá</button>`
     : (S.tab === "vsetky" || S.tab === "nove") && S.vyradene.length
       ? `<button type="button" data-vyradene="1">Vyradené inzeráty (${S.vyradene.length}) – čo Strážca odfiltroval →</button>` : "";
-  $("mriezka").innerHTML = (typeof oblBaner === "string" ? oblBaner : "") + html;
+  zapisZoznam((typeof oblBaner === "string" ? oblBaner : "") + html);
   const lp = $("loginVPrazdnom"); if (lp) lp.onclick = otvorLogin;
 }
 
+// zápis zoznamu: rovnaký obsah sa nezapisuje znova (napr. každú minútu kvôli „pred X min“ – fotky a rolovanie ostanú v pokoji);
+// dlhý zoznam (napr. 300 skladoviek) sa pri pohľade navrchu zapíše najprv prvých ~36 kariet a zvyšok hneď v ďalšom snímku
+let ZOZNAM_HTML = "", ZOZNAM_DOKRESLI = 0;
+function zapisZoznam(h) {
+  if (h === ZOZNAM_HTML) return;
+  ZOZNAM_HTML = h;
+  cancelAnimationFrame(ZOZNAM_DOKRESLI);
+  const m = $("mriezka");
+  // rozdelenie na časti po 30 kartách (karty sú priamo v zozname, nie sú vnorené)
+  const rezy = [];
+  if (scrollY < 600) for (let i = -1, n = 0; (i = h.indexOf('<article class="karta', i + 1)) >= 0;) if (++n % 30 === 0) rezy.push(i);
+  if (!rezy.length) { m.innerHTML = h; return; }
+  m.innerHTML = h.slice(0, rezy[0]);
+  let k = 0;
+  const dalsia = () => {
+    if (ZOZNAM_HTML !== h) return;
+    m.insertAdjacentHTML("beforeend", h.slice(rezy[k], rezy[k + 1]));
+    if (++k < rezy.length) ZOZNAM_DOKRESLI = requestAnimationFrame(dalsia);
+  };
+  ZOZNAM_DOKRESLI = requestAnimationFrame(dalsia);
+}
 const IKONA_ZOZNAM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M12 6h9M12 9h6M12 16h9M12 19h6"/></svg>`;
 const IKONA_MRIEZKA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>`;
 
@@ -3207,7 +3272,7 @@ async function otvorDetail(k) {
   st.dataset.z = "vybava"; st.scrollTop = 0;
   if (predaneA && a.detail && !DETAILY || !predaneA && !skladA && !DETAILY_AKT) {
     $("dsObsah").innerHTML = `<div class="prazdne">Načítavam…</div>`;
-    const nacitaj = async (sub) => { try { return await (await fetch(sub + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" })).json(); } catch { return {}; } };
+    const nacitaj = async (sub) => { try { return await nacitajJson(sub); } catch { return {}; } };
     if (predaneA) DETAILY = await nacitaj("predane_detail.json"); else DETAILY_AKT = await nacitaj("detail.json");
   }
   const u = udaje(a), z = ZDROJE[a.site] || { nazov: a.site, farba: "#888" };
@@ -3596,8 +3661,8 @@ async function otvorReport() {
   if (location.hash !== "#kontroly") history.pushState({ report: 1 }, "", "#kontroly");
   RP.viac = 0; rpVykresli();
   try {
-    const odp = await fetch("kontroly.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
-    RP.data = odp.ok ? await odp.json() : { kontroly: [] };
+    await nacitajVerziu();
+    RP.data = await nacitajJson("kontroly.json");
   } catch { RP.data = RP.data || { kontroly: [] }; }
   rpVykresli();
 }
@@ -3752,10 +3817,13 @@ $("mriezka").onclick = (e) => {
 function otvorFotku(img) {
   const karta = img.closest(".karta"), odkaz = karta && karta.querySelector(".nazov");
   const cena = karta && karta.querySelector(".cena b");
+  // odkaz na inzerát predajcu (názov karty už otvára detail na webe)
+  const autoK = odkaz && odkaz.dataset.detail ? najdiAuto(odkaz.dataset.detail) : null;
+  const urlInz = autoK && autoK.url ? autoK.url : odkaz && odkaz.href && !/#auto$/.test(odkaz.href) ? odkaz.href : "";
   const box = document.createElement("div");
   box.className = "zvacsenie";
   box.innerHTML = `<img alt=""><button class="zvZavriet" type="button" aria-label="Zavrieť">×</button>
-    <div class="zvPopis"><span>${odkaz ? esc(odkaz.textContent.trim()) : ""}</span>${cena ? `<b>${esc(cena.textContent)}</b>` : ""}${odkaz && odkaz.href ? `<a href="${esc(odkaz.href)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>` : ""}</div>`;
+    <div class="zvPopis"><span>${odkaz ? esc(odkaz.textContent.trim()) : ""}</span>${cena ? `<b>${esc(cena.textContent)}</b>` : ""}${urlInz ? `<a href="${esc(urlInz)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>` : ""}</div>`;
   const big = box.querySelector("img");
   big.src = img.currentSrc || img.src;
   document.body.append(box);
@@ -3772,7 +3840,10 @@ function otvorFotku(img) {
   requestAnimationFrame(() => requestAnimationFrame(() => { big.style.transition = ""; big.style.transform = "none"; box.classList.add("otvorene"); }));
   // ostrejšia verzia fotky, keď sa načíta
   const o = img.dataset.o;
-  if (o) { const hi = new Image(); hi.referrerPolicy = "no-referrer"; hi.onload = () => { big.src = hi.src; }; hi.src = zmensena(o, Math.min(2000, Math.round(W * (devicePixelRatio || 1)))); }
+  if (o) { const hi = new Image(); hi.referrerPolicy = "no-referrer"; hi.onload = () => { big.src = hi.src; };
+    // keď zmenšovacia služba nefunguje, väčšia fotka priamo z webu predajcu
+    hi.onerror = () => { const d = new Image(); d.referrerPolicy = "no-referrer"; d.onload = () => { big.src = d.src; }; d.src = zdrojFotky(o, 2000); };
+    hi.src = zmensena(o, Math.min(2000, Math.round(W * (devicePixelRatio || 1)))); }
   let zatvara = false;
   const zavri = () => {
     if (zatvara) return; zatvara = true;
@@ -3801,13 +3872,16 @@ $("mriezka").addEventListener("click", (e) => {
 });
 $("mriezka").addEventListener("change", (e) => { if (e.target.classList.contains("poznamka")) ulozPoznamku(e.target.dataset.k, e.target.value.trim()); });
 $("mriezka").addEventListener("input", (e) => { if (e.target.classList.contains("poznamka")) { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; } });
-setInterval(vykresli, 60000); // „pred X min“ sa priebežne aktualizuje
+setInterval(() => { if (document.visibilityState === "visible") vykresli(); }, 60000); // „pred X min“ sa priebežne aktualizuje (len keď je appka na obrazovke)
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.aktualizovane) vykresli(); });
 $("aktualizacia").title = "Strážca kontroluje inzeráty denne 6:23–22:23 každé 2 hodiny, v pracovné dni 6:23–15:23 každú hodinu";
 // počas kontroly a po návrate do aplikácie potichu dotiahnuť nový zoznam
 async function skusNoveData() {
   const predtym = S.aktualizovane;
-  try { await nacitajAuta(); } catch { return; }
-  if (S.aktualizovane > predtym) { vykresli(); toast("Zoznam áut aktualizovaný"); }
+  let zmena = false;
+  try { zmena = await nacitajAuta(); } catch { return; }
+  if (zmena) { DETAILY_AKT = null; DETAILY = null; }   // detaily sa pri ďalšom otvorení načítajú nové
+  if (zmena && S.aktualizovane > predtym) { vykresli(); toast("Zoznam áut aktualizovaný"); }
 }
 setInterval(() => {
   nastavStav();
@@ -3830,7 +3904,7 @@ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (
   const t = e.data && e.data.typ === "otvor" && tabZOdkazu(e.data.url);
   if (t) { nastavTab(t); vykresli(); scrollTo({ top: 0 }); }
 });
-try { await nacitajAuta(); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
+try { await nacitajAuta(true); } catch (e) { $("aktualizacia").textContent = "Zoznam áut sa nepodarilo načítať"; }
 if (new URLSearchParams(location.search).get("ukazka") === "dnes") nastavTab("nove");   // ukážka otvorí rovno Dnes
 vykresli();
 // úvodná obrazovka: začne ako štartovací obrázok, oko žmurkne a stránka sa ukáže (varianta UVOD_V)
