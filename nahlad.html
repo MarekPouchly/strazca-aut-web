@@ -1315,6 +1315,7 @@ select.chip {
   font-size: var(--fs-vedlajsie);
   font-variant-numeric: tabular-nums;
 }
+.stTab.stTab3 { grid-template-columns: minmax(0, auto) 1fr 34px; }
 .stTab .pas { height: 8px; border-radius: 4px; min-width: 4px; }
 .stTab .n { text-align: right; }
 .stTab .d { text-align: right; color: var(--muted); }
@@ -3617,8 +3618,8 @@ function vykresliStat() {
       <div><div class="l">Dní v ponuke</div><div class="c rp-z">${med == null ? "–" : Math.round(med)}</div><div class="p">${med == null ? "zatiaľ málo dát" : `stred z ${platne.length} áut`}</div></div>
       <div><div class="l">Zlacnelo pred predajom</div><div class="c rp-zl">${Math.round(zlac / zz.length * 100)} %</div><div class="p">${zlac} z ${zz.length}</div></div></div>
     <div class="rpDva stDva">
-      <div class="rpBox"><h3>Najviac predaných modelov<small>počet · dni v ponuke</small></h3>
-        <div class="stTab">${modely.map((x) => `<span>${esc(x.k)}</span><div class="pas" style="width:${x.n / maxN * 100}%;background:var(--accent)"></div><span class="n">${x.n}×</span><span class="d">${dniTxtS(x)}</span>`).join("")}</div></div>
+      <div class="rpBox"><h3>Najviac predaných modelov<small>počet predaných</small></h3>
+        <div class="stTab stTab3">${modely.map((x) => `<span>${esc(x.k)}</span><div class="pas" style="width:${x.n / maxN * 100}%;background:var(--accent)"></div><span class="n">${x.n}×</span>`).join("")}</div></div>
       <div class="rpBox"><h3>Prevodovka<small>podiel predaných</small></h3>
         <div class="stDvojica"><i style="flex:${pAut ? pAut.n : 0};background:var(--accent)"></i><i style="flex:${pMan ? pMan.n : 0};background:#e0b03a"></i><i style="flex:${pNe ? pNe.n : 0};background:color-mix(in srgb, var(--muted) 45%, transparent)"></i></div>
         <div class="stLeg"><span><i style="background:var(--accent)"></i>Automat <b>${pAut ? pAut.n : 0}×</b> · ${pAut ? pct(pAut) : 0} %${pAut && pAut.d != null ? ` · ${dniTxtS(pAut)}` : ""}</span>
