@@ -3613,12 +3613,8 @@ function vykresliStat() {
   const pct = (x) => Math.round(x.n / zz.length * 100);
   $("stObsah").innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">
     ${trhHtml}
-    <div class="rpKpi stKpi">
-      <div><div class="l">Predaných</div><div class="c">${zz.length}</div><div class="p">${ST.r ? `za ${ST.r === 30 ? "30 dní" : "3 mesiace"}` : "celkovo"}</div></div>
-      <div><div class="l">Dní v ponuke</div><div class="c rp-z">${med == null ? "–" : Math.round(med)}</div><div class="p">${med == null ? "zatiaľ málo dát" : `stred z ${platne.length} áut`}</div></div>
-      <div><div class="l">Zlacnelo pred predajom</div><div class="c rp-zl">${Math.round(zlac / zz.length * 100)} %</div><div class="p">${zlac} z ${zz.length}</div></div></div>
     <div class="rpDva stDva">
-      <div class="rpBox"><h3>Najviac predaných modelov<small>počet predaných</small></h3>
+      <div class="rpBox"><h3>Najviac predaných modelov<small>spolu ${zz.length}</small></h3>
         <div class="stTab stTab3">${modely.map((x) => `<span>${esc(x.k)}</span><div class="pas" style="width:${x.n / maxN * 100}%;background:var(--accent)"></div><span class="n">${x.n}×</span>`).join("")}</div></div>
       <div class="rpBox"><h3>Prevodovka<small>podiel predaných</small></h3>
         <div class="stDvojica"><i style="flex:${pAut ? pAut.n : 0};background:var(--accent)"></i><i style="flex:${pMan ? pMan.n : 0};background:#e0b03a"></i><i style="flex:${pNe ? pNe.n : 0};background:color-mix(in srgb, var(--muted) 45%, transparent)"></i></div>
