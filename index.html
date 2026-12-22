@@ -3597,7 +3597,7 @@ function vykresliStat() {
   if (!zz.length) { $("stObsah").innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${trhHtml}<div class="prazdne"><div class="velke">📊</div>Za toto obdobie zatiaľ nie sú žiadne predané autá.</div></div>`; return; }
   const platne = zz.filter(platneDni);
   const med = platne.length >= 3 ? median(platne.map(dniA)) : null, zlac = zz.filter((a) => a.cena_povodna && a.price && a.price < a.cena_povodna).length;
-  const modely = stSkupiny(zz, (a) => modelK(a) || udaje(a).nadpis).sort((a, b) => b.n - a.n || (a.d ?? 99) - (b.d ?? 99)).slice(0, 8);
+  const modely = stSkupiny(zz, (a) => modelK(a) || udaje(a).nadpis).sort((a, b) => b.n - a.n || (a.d ?? 99) - (b.d ?? 99));
   const maxN = Math.max(...modely.map((x) => x.n));
   const prev = stSkupiny(zz, (a) => udaje(a).prev || prevodovka(a) || "neuvedená");
   const pAut = prev.find((x) => x.k === "automat"), pMan = prev.find((x) => x.k === "manuál"), pNe = prev.find((x) => x.k === "neuvedená");
