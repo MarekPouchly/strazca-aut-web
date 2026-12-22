@@ -1314,12 +1314,26 @@ select.chip {
   font-size: var(--fs-vedlajsie);
   font-variant-numeric: tabular-nums;
 }
+.stTab.stTab3 { grid-template-columns: minmax(0, auto) 1fr 34px; }
 .stTab .pas { height: 8px; border-radius: 4px; min-width: 4px; }
 .stTab .n { text-align: right; }
 .stTab .d { text-align: right; color: var(--muted); }
 .stDvojica { display: flex; height: 10px; border-radius: 6px; overflow: hidden; gap: 2px; }
 .stHist { display: flex; align-items: flex-end; gap: 4px; height: 70px; }
 .stHist div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 3px; }
+.stHist div { position: relative; }
+.stHist em { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10.5px; color: var(--muted); }
+.stHist { margin-top: 18px; }
+.stTrh { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto 14px; gap: 7px 12px; align-items: center; font-size: var(--fs-vedlajsie); font-variant-numeric: tabular-nums; }
+.stTrh .h { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.stTrh .r { text-align: right; white-space: nowrap; }
+.stTrh .m { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stTrh .plus { color: var(--good); } .stTrh .minus { color: #e8913f; }
+.stUp { color: var(--good); font-size: 11px; } .stDn { color: #e8913f; font-size: 11px; } .stEq { color: var(--muted); font-size: 11px; }
+@media (max-width: 400px) { .stTrh { gap: 7px 9px; font-size: 13px; } .stTrh .h { font-size: 10px; letter-spacing: .02em; } }
+@media (max-width: 340px) { .stTrh { gap: 6px 6px; font-size: 12px; } }
+.stLeg { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: var(--fs-vedlajsie); }
+.stLeg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
 .stOsa { display: flex; gap: 4px; font-size: var(--fs-popisok); color: var(--muted); }
 .stOsa span { flex: 1; text-align: center; white-space: nowrap; }
 @media (max-width: 959px) {
@@ -3536,49 +3550,83 @@ $("statBtn").onclick = () => otvorStat();
 const ST = { r: 90 };
 const dniA = (a) => Math.max(0, (a.predane - a.prvy_krat) / 864e5);
 const median = (xs) => { const v = [...xs].sort((a, b) => a - b); return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : 0; };
+// dni v ponuke sú skutočné len pri autách, ktorých príchod Strážca videl (nie tie, čo tam už boli pri prvej kontrole)
+let ST_ZACIATOK = null;
+function zaciatokSledovania() {
+  if (ST_ZACIATOK == null) {
+    const t = [...S.auta, ...S.sklad, ...(S.vyradene || []), ...S.predane, ...(S.predaneSklad || [])].map((a) => a.prvy_krat).filter(Boolean);
+    ST_ZACIATOK = t.length ? Math.min(...t) + 12 * 3600e3 : 0;
+  }
+  return ST_ZACIATOK;
+}
+const platneDni = (a) => a.prvy_krat && a.prvy_krat > zaciatokSledovania();
 function stSkupiny(zz, kluc) {
   const m = new Map();
   zz.forEach((a) => { const k = kluc(a); if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(a); });
-  return [...m.entries()].map(([k, v]) => ({ k, n: v.length, d: v.reduce((x, a) => x + dniA(a), 0) / v.length }));
+  return [...m.entries()].map(([k, v]) => { const pl = v.filter(platneDni); return { k, n: v.length, pl: pl.length, d: pl.length ? median(pl.map(dniA)) : null }; });
 }
+const dniTxtS = (x) => x.d == null ? "–" : Math.round(x.d) + " d";
 function vykresliStat() {
   document.querySelectorAll("#stRozsah button").forEach((b) => b.classList.toggle("on", +b.dataset.r === ST.r));
-  const zz = predZdroj().filter((a) => a.prvy_krat && (!ST.r || Date.now() - a.predane <= ST.r * 864e5));
-  $("stPod").textContent = { vsetko: "Jazdené aj skladové autá, ktoré zmizli z ponuky", jazdene: "Jazdené autá z vášho výberu, ktoré zmizli z ponuky", sklad: "Skladové autá, ktoré zmizli z ponuky" }[S.predTyp || "vsetko"];
-  if (!zz.length) { $("stObsah").innerHTML = `<div class="prazdne"><div class="velke">📊</div>Za toto obdobie zatiaľ nie sú žiadne predané autá.</div>`; return; }
-  const med = median(zz.map(dniA)), zlac = zz.filter((a) => a.cena_povodna && a.price && a.price < a.cena_povodna).length;
-  const farba = (d) => d <= med * 0.75 ? "var(--good)" : d <= med * 1.25 ? "#e0b03a" : "#e8913f";
-  const motor = (a) => { const u = udaje(a); return u.motor ? u.motor + (u.kw ? " " + u.kw + " kW" : "") : ""; };
-  const modely = stSkupiny(zz, (a) => a.skupina && a.skupina !== "Iné" ? a.skupina : udaje(a).nadpis).sort((a, b) => b.n - a.n || a.d - b.d).slice(0, 8);
-  const motory = stSkupiny(zz, motor).sort((a, b) => a.d - b.d).slice(0, 8);
-  const kombo = stSkupiny(zz, (a) => { const m = motor(a); return m ? (a.skupina || "") + " " + m : ""; }).filter((x) => x.n >= 3).sort((a, b) => a.d - b.d)[0];
-  const tab = (riadky, maxN, sDni) => `<div class="stTab">${riadky.map((x) => `<span>${esc(x.k)}</span><div class="pas" style="width:${sDni ? x.d / Math.max(1, ...riadky.map((y) => y.d)) * 100 : x.n / maxN * 100}%;background:${sDni ? farba(x.d) : "var(--accent)"}"></div><span class="n">${sDni ? Math.round(x.d) : x.n}</span><span class="d">${sDni ? x.n + "×" : Math.round(x.d) + " d"}</span>`).join("")}</div>`;
-  const prev = stSkupiny(zz, (a) => udaje(a).prev || "neuvedená");
-  const pAut = prev.find((x) => x.k === "automat"), pMan = prev.find((x) => x.k === "manuál");
-  const ceny = zz.map((a) => a.price).filter(Boolean), cMin = Math.floor(Math.min(...ceny) / 2000) * 2000, cMax = Math.max(...ceny);
-  const kosy = []; for (let c = cMin; c <= cMax && kosy.length < 9; c += 2000) kosy.push([c, ceny.filter((p) => p >= c && p < c + 2000).length]);
+  const typ = S.predTyp || "vsetko";
+  const zz = predZdroj().filter((a) => a.predane && (!ST.r || Date.now() - a.predane <= ST.r * 864e5));
+  $("stPod").textContent = { vsetko: "Jazdené aj skladové autá", jazdene: "Jazdené a predvádzacie autá", sklad: "Skladové nové autá" }[typ];
+  const od = new Date(zaciatokSledovania() - 12 * 3600e3).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric" });
+
+  // 1) trh tvojich modelov – čo je v ponuke, čo za týždeň pribudlo a čo zmizlo
+  const ponuka = typ === "jazdene" ? S.auta : typ === "sklad" ? S.sklad : S.auta.concat(S.sklad);
+  const tyzden = Date.now() - 7 * 864e5;
+  const predaneVsetky = predZdroj();
+  const modelK = (a) => a.skupina && a.skupina !== "Iné" ? a.skupina : null;
+  const trh = new Map();
+  const riadok = (k) => { if (!trh.has(k)) trh.set(k, { k, teraz: 0, ceny: [], plus: 0, minus: 0 }); return trh.get(k); };
+  ponuka.forEach((a) => { const k = modelK(a); if (!k) return; const r = riadok(k); r.teraz++; if (a.price) r.ceny.push(a.price); if (platneDni(a) && a.prvy_krat >= tyzden) r.plus++; });
+  predaneVsetky.forEach((a) => { const k = modelK(a); if (!k) return; const r = riadok(k);
+    if (a.predane >= tyzden) r.minus++;
+    if (platneDni(a) && a.prvy_krat >= tyzden) r.plus++; });   // aj auto, ktoré za týždeň prišlo a hneď zmizlo
+  ponuka.concat(predaneVsetky).forEach((a) => { const k = modelK(a); if (k && !ZNACKA_MODELU[k]) ZNACKA_MODELU[k] = znackaAuta(a); });
+  const poradieZn = (k) => (ZNACKY.indexOf(ZNACKA_MODELU[k]) + 1) || 99;
+  const trhR = [...trh.values()].filter((r) => r.teraz || r.minus).sort((a, b) => poradieZn(a.k) - poradieZn(b.k) || ((MODELY_PRVE.indexOf(a.k) + 1 || 99) - (MODELY_PRVE.indexOf(b.k) + 1 || 99)) || b.teraz - a.teraz);
+  const sipka = (r) => r.plus > r.minus ? `<span class="stUp" title="viac pribudlo, ako zmizlo">▲</span>` : r.plus < r.minus ? `<span class="stDn" title="viac zmizlo, ako pribudlo">▼</span>` : `<span class="stEq">=</span>`;
+  const trhHtml = `<div class="rpBox"><h3>Trh tvojich modelov<small>za posledných 7 dní</small></h3>
+    <div class="stTrh"><span class="h">Model</span><span class="h r">Teraz</span><span class="h r">Prišlo</span><span class="h r">Zmizlo</span><span class="h r">Cena</span><span class="h"></span>
+    ${trhR.map((r) => `<span class="m">${esc(r.k)}</span><b class="r">${r.teraz}</b><span class="r plus">${r.plus ? "+" + r.plus : "0"}</span><span class="r minus">${r.minus ? "−" + r.minus : "0"}</span><span class="r" title="stredná cena áut v ponuke">${r.ceny.length ? (median(r.ceny) / 1000).toLocaleString("sk-SK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " k€" : "–"}</span>${sipka(r)}`).join("")}</div>
+    <div class="rpPozn">Teraz = v ponuke dnes · Prišlo/Zmizlo = za 7 dní · Cena = stredná cena v ponuke.<br>▲ ponuka rastie (pribudlo viac, ako zmizlo) – nemusíš sa ponáhľať · ▼ autá miznú rýchlejšie, ako pribúdajú.</div></div>`;
+
+  if (!zz.length) { $("stObsah").innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${trhHtml}<div class="prazdne"><div class="velke">📊</div>Za toto obdobie zatiaľ nie sú žiadne predané autá.</div></div>`; return; }
+  const platne = zz.filter(platneDni);
+  const med = platne.length >= 3 ? median(platne.map(dniA)) : null, zlac = zz.filter((a) => a.cena_povodna && a.price && a.price < a.cena_povodna).length;
+  const modely = stSkupiny(zz, (a) => modelK(a) || udaje(a).nadpis).sort((a, b) => b.n - a.n || (a.d ?? 99) - (b.d ?? 99)).slice(0, 8);
+  const maxN = Math.max(...modely.map((x) => x.n));
+  const prev = stSkupiny(zz, (a) => udaje(a).prev || prevodovka(a) || "neuvedená");
+  const pAut = prev.find((x) => x.k === "automat"), pMan = prev.find((x) => x.k === "manuál"), pNe = prev.find((x) => x.k === "neuvedená");
+  const ceny = zz.map((a) => a.price).filter(Boolean);
+  const cMin = Math.floor(Math.min(...ceny) / 2000) * 2000, cMax = Math.max(...ceny);
+  const kosy = []; for (let c = cMin; c <= cMax && kosy.length < 12; c += 2000) kosy.push([c, ceny.filter((p) => p >= c && p < c + 2000).length]);
   const kMax = Math.max(1, ...kosy.map((k) => k[1]));
   const predajcovia = stSkupiny(zz, (a) => (ZDROJE[a.site] || { nazov: a.site }).nazov).sort((a, b) => b.n - a.n);
+  const pMax = Math.max(1, ...predajcovia.map((x) => x.n));
+  const pct = (x) => Math.round(x.n / zz.length * 100);
   $("stObsah").innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">
-    <div class="rpKpi stKpi">
-      <div><div class="l">Predaných</div><div class="c">${zz.length}</div><div class="p">${ST.r ? `za ${ST.r === 30 ? "30 dní" : "3 mesiace"}` : "celkovo"}</div></div>
-      <div><div class="l">Dní v ponuke</div><div class="c rp-z">${Math.round(med)}</div><div class="p">medián</div></div>
-      <div><div class="l">Zlacnelo pred predajom</div><div class="c rp-zl">${Math.round(zlac / zz.length * 100)} %</div><div class="p">${zlac} z ${zz.length}</div></div></div>
-    ${kombo ? `<div class="stPostreh"><b>💡 Postreh</b><br>${esc(kombo.k.trim())} sa predá najrýchlejšie, v priemere za <b>${Math.round(kombo.d)} ${Math.round(kombo.d) === 1 ? "deň" : Math.round(kombo.d) <= 4 ? "dni" : "dní"}</b> (${kombo.n}×). Keď sa objaví vo výbere, neváhaj.</div>`
-      : zz.length < 30 ? `<div class="rpPozn">Zatiaľ je málo predaných áut (${zz.length}). Spoľahlivejšie čísla a postrehy budú, keď sa ich nazbiera aspoň 30.</div>` : ""}
+    ${trhHtml}
     <div class="rpDva stDva">
-      <div class="rpBox"><h3>Najviac predaných<small>počet · priemer dní</small></h3>${tab(modely, Math.max(...modely.map((x) => x.n)), false)}</div>
-      <div class="rpBox"><h3>Ako rýchlo sa predá motor<small>dni · počet</small></h3>${motory.length ? tab(motory, 0, true) : `<div class="rpPozn">Motor sa z názvov nepodarilo zistiť.</div>`}</div>
+      <div class="rpBox"><h3>Najviac predaných modelov<small>spolu ${zz.length}</small></h3>
+        <div class="stTab stTab3">${modely.map((x) => `<span>${esc(x.k)}</span><div class="pas" style="width:${x.n / maxN * 100}%;background:var(--accent)"></div><span class="n">${x.n}×</span>`).join("")}</div></div>
+      <div class="rpBox"><h3>Prevodovka<small>podiel predaných</small></h3>
+        <div class="stDvojica"><i style="flex:${pAut ? pAut.n : 0};background:var(--accent)"></i><i style="flex:${pMan ? pMan.n : 0};background:#e0b03a"></i><i style="flex:${pNe ? pNe.n : 0};background:color-mix(in srgb, var(--muted) 45%, transparent)"></i></div>
+        <div class="stLeg"><span><i style="background:var(--accent)"></i>Automat <b>${pAut ? pAut.n : 0}×</b> · ${pAut ? pct(pAut) : 0} %${pAut && pAut.d != null ? ` · ${dniTxtS(pAut)}` : ""}</span>
+          <span><i style="background:#e0b03a"></i>Manuál <b>${pMan ? pMan.n : 0}×</b> · ${pMan ? pct(pMan) : 0} %${pMan && pMan.d != null ? ` · ${dniTxtS(pMan)}` : ""}</span>
+          ${pNe ? `<span><i style="background:color-mix(in srgb, var(--muted) 45%, transparent)"></i>Neuvedená <b>${pNe.n}×</b></span>` : ""}</div></div>
     </div>
-    <div class="stTri">
-      <div class="rpBox"><h3>Prevodovka</h3>
-        <div class="stDvojica"><i style="flex:${pAut ? pAut.n : 0};background:var(--accent)"></i><i style="flex:${pMan ? pMan.n : 0};background:color-mix(in srgb, var(--muted) 55%, transparent)"></i></div>
-        <div class="rpPozn">${pAut ? `Automat ${Math.round(pAut.n / zz.length * 100)} % · ${Math.round(pAut.d)} d` : "Automat 0 %"}<br>${pMan ? `Manuál ${Math.round(pMan.n / zz.length * 100)} % · ${Math.round(pMan.d)} d` : "Manuál 0 %"}</div></div>
-      <div class="rpBox"><h3>Cena</h3><div class="stHist">${kosy.map(([c, n]) => `<div title="${eur(c)} – ${eur(c + 1999)}: ${n}" style="height:${n / kMax * 100}%"></div>`).join("")}</div>
-        <div class="stOsa">${kosy.map(([c], i) => `<span>${i % 2 === 0 ? Math.round(c / 1000) + "k" : ""}</span>`).join("")}</div></div>
-      <div class="rpBox"><h3>Predajcovia<small>počet · dni</small></h3>${predajcovia.map((x) => `<div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(x.k)}</span><span class="rpPozn">${x.n} · ${Math.round(x.d)} d</span></div>`).join("")}</div>
+    <div class="rpDva stDva">
+      <div class="rpBox"><h3>Za akú cenu sa predávajú<small>stred ${eur(Math.round(median(ceny) / 10) * 10)}</small></h3>
+        <div class="stHist">${kosy.map(([c, n]) => `<div title="${eur(c)} – ${eur(c + 1999)}: ${n}×" style="height:${n / kMax * 100}%">${n ? `<em>${n}</em>` : ""}</div>`).join("")}</div>
+        <div class="stOsa">${kosy.map(([c], i) => `<span>${i % 2 === 0 ? Math.round(c / 1000) + "k" : ""}</span>`).join("")}</div>
+        <div class="rpPozn">Stĺpec = počet predaných áut v rozpätí 2 000 €.</div></div>
+      <div class="rpBox"><h3>Predajcovia<small>predaných · dni v ponuke</small></h3>
+        <div class="stTab">${predajcovia.map((x) => `<span>${esc(x.k)}</span><div class="pas" style="width:${x.n / pMax * 100}%;background:var(--accent)"></div><span class="n">${x.n}×</span><span class="d">${dniTxtS(x)}</span>`).join("")}</div></div>
     </div>
-    <div class="rpPozn">Štatistika vidí len autá z vášho výberu. „Zmizlo z ponuky“ väčšinou znamená predaj, no môže ísť aj o rezerváciu alebo presun inam.</div></div>`;
+    <div class="rpPozn">Dni v ponuke sa rátajú len pri autách, ktoré pribudli po spustení sledovania (${od}) – pri starších nevieme, odkedy boli v ponuke („–“). „Zmizlo z ponuky“ väčšinou znamená predaj, môže ísť aj o rezerváciu alebo presun inam.</div></div>`;
 }
 function otvorStat() {
   const st = $("statStr"); if (!st.hidden) return;
