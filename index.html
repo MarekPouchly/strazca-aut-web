@@ -3575,7 +3575,8 @@ function vykresliStat() {
 
   // 1) trh tvojich modelov – čo je v ponuke, čo za týždeň pribudlo a čo zmizlo
   const ponuka = typ === "jazdene" ? S.auta : typ === "sklad" ? S.sklad : S.auta.concat(S.sklad);
-  const tyzden = Date.now() - 7 * 864e5;
+  const tyzden = ST.r ? Date.now() - ST.r * 864e5 : 0;
+  const obdTxt = ST.r === 30 ? "za 30 dní" : ST.r ? "za 3 mesiace" : "od " + od;
   const predaneVsetky = predZdroj();
   const modelK = (a) => a.skupina && a.skupina !== "Iné" ? a.skupina : null;
   const trh = new Map();
@@ -3588,10 +3589,10 @@ function vykresliStat() {
   const poradieZn = (k) => (ZNACKY.indexOf(ZNACKA_MODELU[k]) + 1) || 99;
   const trhR = [...trh.values()].filter((r) => r.teraz || r.minus).sort((a, b) => poradieZn(a.k) - poradieZn(b.k) || ((MODELY_PRVE.indexOf(a.k) + 1 || 99) - (MODELY_PRVE.indexOf(b.k) + 1 || 99)) || b.teraz - a.teraz);
   const sipka = (r) => r.plus > r.minus ? `<span class="stUp" title="viac pribudlo, ako zmizlo">▲</span>` : r.plus < r.minus ? `<span class="stDn" title="viac zmizlo, ako pribudlo">▼</span>` : `<span class="stEq">=</span>`;
-  const trhHtml = `<div class="rpBox"><h3>Trh tvojich modelov<small>za posledných 7 dní</small></h3>
+  const trhHtml = `<div class="rpBox"><h3>Trh tvojich modelov<small>${obdTxt}</small></h3>
     <div class="stTrh"><span class="h">Model</span><span class="h r">Teraz</span><span class="h r">Prišlo</span><span class="h r">Zmizlo</span><span class="h r">Cena</span><span class="h"></span>
     ${trhR.map((r) => `<span class="m">${esc(r.k)}</span><b class="r">${r.teraz}</b><span class="r plus">${r.plus ? "+" + r.plus : "0"}</span><span class="r minus">${r.minus ? "−" + r.minus : "0"}</span><span class="r" title="stredná cena áut v ponuke">${r.ceny.length ? (median(r.ceny) / 1000).toLocaleString("sk-SK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " k€" : "–"}</span>${sipka(r)}`).join("")}</div>
-    <div class="rpPozn">Teraz = v ponuke dnes · Prišlo/Zmizlo = za 7 dní · Cena = stredná cena v ponuke.<br>▲ ponuka rastie (pribudlo viac, ako zmizlo) – nemusíš sa ponáhľať · ▼ autá miznú rýchlejšie, ako pribúdajú.</div></div>`;
+    <div class="rpPozn">Teraz = v ponuke dnes · Prišlo/Zmizlo = ${obdTxt} · Cena = stredná cena v ponuke.<br>▲ ponuka rastie (pribudlo viac, ako zmizlo) – nemusíš sa ponáhľať · ▼ autá miznú rýchlejšie, ako pribúdajú.</div></div>`;
 
   if (!zz.length) { $("stObsah").innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${trhHtml}<div class="prazdne"><div class="velke">📊</div>Za toto obdobie zatiaľ nie sú žiadne predané autá.</div></div>`; return; }
   const platne = zz.filter(platneDni);
