@@ -2454,6 +2454,7 @@ async function nacitajAuta(prvy = false) {
   const d = await nacitajJson("auta.json");
   S.auta = d.auta.map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) }));
   S.vyradene = (d.vyradene || []).map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) || 0 }));
+  S.presuny = d.presuny || {};
   S.sklad = (d.sklad || []).map((a) => ({ ...a, prvy_krat: Date.parse(a.prvy_krat) || 0 }));
   S.predane = (d.predane || []).map((a) => ({ ...a, skupina: skupinaAuta(a), prvy_krat: Date.parse(a.prvy_krat) || 0, predane: Date.parse(a.predane) || 0 }));
   // skladové autá, ktoré zmizli z ponuky (predané alebo rezervované)
@@ -2629,6 +2630,23 @@ async function zistiPravo(u, znova) {
   } catch (e) {
     // starší „preukaz“ z čias pred overením e-mailu – obnoviť a skúsiť znova
     if (znova && S.user === u) { try { await u.getIdToken(true); } catch {} return zistiPravo(u, false); }
+  }
+}
+// predajca zmazal inzerát a vložil to isté auto znova (iné číslo inzerátu) – obľúbené sa presunie na nový inzerát;
+// cena pri uložení ostane pôvodná, aby sa zlacnenie obľúbeného počítalo správne
+const PRESUNUTE = new Set();
+function presunObl() {
+  if (!S.fb || !S.moze || !S.presuny || !S.obl) return;
+  const { D, db } = S.fb;
+  for (const [stary, p] of Object.entries(S.presuny)) {
+    const ks = kluc(stary), kn = kluc(p.na);
+    if (!S.obl[ks] || S.obl[kn] || PRESUNUTE.has(ks)) continue;
+    const nove = S.auta.find((a) => a.k === p.na);
+    if (!nove) continue;
+    PRESUNUTE.add(ks);
+    const z = S.obl[ks], auto = { ...(z.auto || {}), k: p.na, url: nove.url, img: nove.img || (z.auto || {}).img || "" };
+    D.update(D.ref(db), { ["oblubene/" + kn]: { ...z, auto, zmizlo: null }, ["oblubene/" + ks]: null })
+      .catch((e) => { PRESUNUTE.delete(ks); console.warn("Presun obľúbeného zlyhal", e); });
   }
 }
 async function prepniOblubene(a) {
@@ -3109,6 +3127,7 @@ function kriteria() {
 }
 
 function vykresli() {
+  presunObl();
   const vAktualnych = new Map((S.autaVsetky || S.auta).concat(S.sklad).map((a) => [kluc(a.k), a]));
   // obľúbené: aktuálne údaje, ak je auto stále v ponuke; inak posledný uložený stav
   // obľúbené, ktoré nie je medzi aktuálnymi: predané (je v Predaných), mimo filtra (predajca ho stále ponúka,
